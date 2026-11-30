@@ -174,6 +174,8 @@ Daarna:
 sudo docker compose -f /opt/datafundament/compose/compose.yml exec werk python -m beheer.opnieuw_laden --ja
 ```
 
+**Meldingen per mail (DF-ADR-022).** Het portaal mailt bij een mislukte of vastgelopen run, een lange rij, een onderdeel dat niet antwoordt of een laag die niet wordt bijgewerkt: één mail als het begint, één als het over is. De ontvangers zijn de superadmins en wie het recht "meldingen per mail ontvangen" heeft; geef dat recht in het portaal aan een groep, onder Groepen. De meldingen staan ook op het platformscherm. Of het portaal zelf draait, bewaakt het niet: zet daarvoor een externe controle op `https://admin.<domein>/`.
+
 Hetzelfde voor één bron, als dlt de rijen weigert na een wijziging in het schema van die bron (bijvoorbeeld "Column 'id' is declared non-nullable but contains nulls"):
 
 ```

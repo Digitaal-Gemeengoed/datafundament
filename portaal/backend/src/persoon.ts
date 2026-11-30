@@ -14,6 +14,8 @@ export const RECHTEN = [
   "lagen.lezen",
   // Dagster en de Iceberg-catalogus, via de poort (migratie 006).
   "platform.bedienen",
+  // Meldingen over het platform per mail ontvangen (migratie 008).
+  "platform.meldingen",
 ] as const;
 export type Recht = (typeof RECHTEN)[number];
 

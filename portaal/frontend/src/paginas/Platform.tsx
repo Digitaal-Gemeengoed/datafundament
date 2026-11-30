@@ -9,6 +9,7 @@ import { relatief, useLaden } from "./gedeeld";
 interface Stand {
   onderdelen: { naam: string; stand: "ok" | "fout"; toelichting: string; ms: number }[];
   runs: { runId: string; jobName: string; status: string; startTime: number | null; endTime: number | null }[] | null;
+  meldingen?: { id: number; sleutel: string; soort: string; onderwerp: string; toelichting: string | null; sinds: string; opgelost: string | null }[];
   versheid: { laag: string; laatst: number | null; tabellen: number; in_lakekeeper?: number | null; stand: "vers" | "verouderd" | "nooit" | "onvolledig"; ritme?: "vijf-minuten" | "nacht" }[];
 }
 
@@ -36,6 +37,32 @@ export function Platform() {
               </div>
             ))}
           </div>
+
+          {!!data.meldingen?.length && (
+            <>
+              <Heading2>{t("meldingen")}</Heading2>
+              <Paragraph className="ab-klein">{t("meldingenUitleg")}</Paragraph>
+              <Table>
+                <TableHeader><TableRow>
+                  <TableHeaderCell>{t("melding")}</TableHeaderCell><TableHeaderCell>{t("sinds")}</TableHeaderCell><TableHeaderCell>{t("status")}</TableHeaderCell>
+                </TableRow></TableHeader>
+                <TableBody>
+                  {data.meldingen.map((m) => (
+                    <TableRow key={m.id}>
+                      <TableCell>{m.onderwerp}{m.toelichting && <div className="ab-klein">{m.toelichting}</div>}</TableCell>
+                      <TableCell title={tijd(m.sinds)}>{relatief(m.sinds)}</TableCell>
+                      <TableCell>
+                        {m.opgelost === null
+                          ? <StatusBadge status="danger">{t("meldingOpen")}</StatusBadge>
+                          : <StatusBadge status={m.soort === "run" ? "warning" : "success"}>{t(m.soort === "run" ? "meldingGemeld" : "meldingOpgelost")}</StatusBadge>}
+                        {m.opgelost !== null && m.soort !== "run" && <div className="ab-klein">{relatief(m.opgelost)}</div>}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </>
+          )}
 
           <Heading2>{t("versheid")}</Heading2>
           <Paragraph className="ab-klein">{t("versheidUitleg")}</Paragraph>

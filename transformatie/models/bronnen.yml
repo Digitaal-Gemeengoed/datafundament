@@ -28,3 +28,53 @@ sources:
     tables:
       - name: adres_locatie
       - name: cbs_buurten
+
+  # --- Alleen voor het datamodel in het portaal (DF-ADR-021) ---------------------
+  # Sleutels en verwijzingen die niet uit de naam van een kolom volgen. De rest
+  # (id, identificatie, <tabel>_identificatie, pl_id, pseudoniem) leidt het
+  # portaal zelf af; de kolommen komen uit Lakekeeper.
+  - name: ruw_bag_stand
+    database: lakehouse
+    schema: ruw_bag_stand
+    description: Synthetische BAG van de gemeente (huidige stand).
+    tables:
+      - name: verblijfsobject
+        columns:
+          - name: hoofdadres_identificatie
+            meta: {verwijst_naar: nummeraanduiding.identificatie}
+
+  - name: ruw_woz_stand
+    database: lakehouse
+    schema: ruw_woz_stand
+    description: Synthetische WOZ (huidige stand).
+    tables:
+      - name: object
+        columns:
+          - name: wozobjectnummer
+            meta: {sleutel: true}
+          - name: verblijfsobject_identificatie
+            meta: {verwijst_naar: ruw_bag_stand.verblijfsobject.identificatie}
+
+  - name: ruw_belastingen_stand
+    database: lakehouse
+    schema: ruw_belastingen_stand
+    description: Aanslagen uit de nachtelijke export (per aanslag de laatst aangeleverde regel).
+    tables:
+      - name: aanslag
+        columns:
+          - name: aanslagnummer
+            meta: {sleutel: true}
+          - name: wozobjectnummer
+            meta: {verwijst_naar: ruw_woz_stand.object.wozobjectnummer}
+
+  - name: ruw_mor_stand
+    database: lakehouse
+    schema: ruw_mor_stand
+    description: Synthetische meldingen openbare ruimte (huidige stand).
+    tables:
+      - name: melding
+        columns:
+          - name: signaalnummer
+            meta: {sleutel: true}
+          - name: nummeraanduiding_identificatie
+            meta: {verwijst_naar: ruw_bag_stand.nummeraanduiding.identificatie}

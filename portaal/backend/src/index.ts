@@ -11,6 +11,8 @@ import { ontvanger } from "./datavragen.js";
 import { RegelSchrijver } from "./trinoregels.js";
 import { PoortSchrijver } from "./poort.js";
 import { LakekeeperRechten } from "./lakekeeper.js";
+import { Bewaker } from "./bewaker.js";
+import { platformStand } from "./routes/platform.js";
 
 const config = leesConfig();
 const pool = maakPool(config.databaseUrl);
@@ -43,6 +45,18 @@ const taken = async () => {
 };
 setInterval(taken, 30_000).unref();
 await taken();
+
+// Elke minuut: meldingen over het platform (DF-ADR-022).
+const bewaker = new Bewaker(pool, d.mailer, config.herkomst, d.nu);
+const bewaak = async () => {
+  try {
+    const { nieuw, opgelost } = await bewaker.ronde(await platformStand(d));
+    if (nieuw.length || opgelost.length) app.log.info({ nieuw: nieuw.map((x) => x.sleutel), opgelost: opgelost.length }, "meldingen");
+  } catch (e) {
+    app.log.warn({ fout: (e as Error).message }, "bewaken mislukt");
+  }
+};
+setInterval(bewaak, 60_000).unref();
 
 // Het token van de kluis is periodiek (768 uur): bij het starten en elke dag verlengen.
 const verleng = () => d.koppelingen.verlengKluisToken().then((ok) => { if (config.koppelingen.kluis && !ok) app.log.warn("token van de kluis verlengen lukte niet"); });

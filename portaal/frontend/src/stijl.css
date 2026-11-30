@@ -678,3 +678,26 @@ a.ab-getalkaart:hover { border-color: var(--ab-blauw); box-shadow: 0 4px 12px rg
 .cl-pv-voorstel { font-style: italic; }
 
 .ab-sql { white-space: pre-wrap; word-break: break-word; max-width: 520px; max-height: 18em; overflow: auto; margin: 0 0 6px; }
+
+/* Datamodel (DF-ADR-021): het diagram is SVG met klassen, geen inline stijlen (CSP). */
+.dm-keuze { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; margin: 8px 0 12px; }
+.dm-keuze .utrecht-form-field { margin: 0; min-width: 320px; }
+.dm-vink { display: flex; gap: 6px; align-items: center; font-size: 13px; cursor: pointer; padding-bottom: 8px; }
+.dm-diagram { overflow: auto; max-height: 75vh; border: 1px solid var(--ab-rand); border-radius: var(--ab-hoek-groot); background: var(--ab-blauw-zacht); margin-bottom: 8px; }
+.dm-diagram svg { display: block; }
+.dm-doos { fill: var(--ab-kaart); stroke: var(--ab-rand-sterk); stroke-width: 1; }
+.dm-kop { fill: var(--ab-blauw-licht); }
+.dm-kopnaam { font: 600 13px var(--ab-letter); fill: var(--ab-tekst); }
+.dm-kolom { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; fill: var(--ab-tekst); }
+.dm-sleutel { font-weight: 700; }
+.dm-privacy { fill: var(--ab-oranje); }
+.dm-type { font: 11px ui-monospace, SFMono-Regular, Menlo, monospace; fill: var(--ab-grijs); }
+.dm-meer { font: italic 11px var(--ab-letter); fill: var(--ab-grijs); }
+.dm-lijn { fill: none; stroke: var(--ab-blauw); stroke-width: 1.4; opacity: .75; }
+.dm-pijlpunt { fill: var(--ab-blauw); }
+.dm-extern { margin: 4px 0 16px; padding-left: 18px; font-size: 13px; }
+.dm-extern li { margin: 2px 0; }
+.dm-naar { padding: 0; }
+.dm-details { border: 1px solid var(--ab-rand); border-radius: var(--ab-hoek); background: var(--ab-kaart); margin: 6px 0; padding: 6px 12px; }
+.dm-details summary { cursor: pointer; padding: 4px 0; }
+.dm-details[open] summary { margin-bottom: 6px; }
