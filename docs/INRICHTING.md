@@ -174,6 +174,12 @@ Daarna:
 sudo docker compose -f /opt/datafundament/compose/compose.yml exec werk python -m beheer.opnieuw_laden --ja
 ```
 
+Hetzelfde voor één bron, als dlt de rijen weigert na een wijziging in het schema van die bron (bijvoorbeeld "Column 'id' is declared non-nullable but contains nulls"):
+
+```
+sudo docker compose -f /opt/datafundament/compose/compose.yml exec werk python -m beheer.opnieuw_laden --ja --bron belastingen
+```
+
 Het beheerscherm van Keycloak is van buiten dicht. Je bereikt het via een SSH-tunnel:
 
 ```
