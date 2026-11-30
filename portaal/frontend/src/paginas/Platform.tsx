@@ -9,7 +9,7 @@ import { relatief, useLaden } from "./gedeeld";
 interface Stand {
   onderdelen: { naam: string; stand: "ok" | "fout"; toelichting: string; ms: number }[];
   runs: { runId: string; jobName: string; status: string; startTime: number | null; endTime: number | null }[] | null;
-  versheid: { laag: string; laatst: number | null; tabellen: number; stand: "vers" | "verouderd" | "nooit" }[];
+  versheid: { laag: string; laatst: number | null; tabellen: number; in_lakekeeper?: number | null; stand: "vers" | "verouderd" | "nooit" | "onvolledig"; ritme?: "vijf-minuten" | "nacht" }[];
 }
 
 const RUN: Record<string, "success" | "danger" | "warning" | "neutral"> = { SUCCESS: "success", FAILURE: "danger", CANCELED: "warning", STARTED: "neutral", QUEUED: "neutral" };
@@ -54,9 +54,12 @@ export function Platform() {
                 {data.versheid.map((v) => (
                   <TableRow key={v.laag}>
                     <TableCell className="ab-mono">{v.laag}</TableCell>
-                    <TableCell>{v.tabellen}</TableCell>
+                    <TableCell>
+                      {v.in_lakekeeper ?? v.tabellen}{v.in_lakekeeper != null && v.in_lakekeeper !== v.tabellen && <span className="ab-klein"> {t("vanVerwacht")} {v.tabellen}</span>}
+                    </TableCell>
                     <TableCell title={v.laatst ? tijd(new Date(v.laatst).toISOString()) : undefined}>{v.laatst ? relatief(new Date(v.laatst).toISOString()) : t("nooit")}</TableCell>
-                    <TableCell><StatusBadge status={v.stand === "vers" ? "success" : "warning"}>{t(v.stand === "vers" ? "vers" : v.stand === "nooit" ? "nooitGeladen" : "verouderd")}</StatusBadge></TableCell>
+                    <TableCell><StatusBadge status={v.stand === "vers" ? "success" : "warning"}>{t(v.stand === "vers" ? "vers" : v.stand === "nooit" ? "nooitGeladen" : v.stand === "onvolledig" ? "onvolledig" : v.ritme === "nacht" ? "verouderdNacht" : "verouderd")}</StatusBadge>
+                      {v.ritme === "nacht" && <div className="ab-klein">{t("ritmeNacht")}</div>}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>

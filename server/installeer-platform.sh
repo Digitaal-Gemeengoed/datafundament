@@ -195,7 +195,24 @@ garage bucket info landing >/dev/null 2>&1 || garage bucket create landing >/dev
 sleutel landing landing --write
 sleutel schrijver landing --read
 
+# Runs die nog als bezig staan, afmelden voordat de werk-container opnieuw start.
+# Het proces van zo'n run stopt dan, maar in Dagster bleef hij op STARTED staan en
+# wachtte alles daarna in de rij (Dagster draait één run tegelijk). Eerst de daemon
+# stoppen, zodat er tussendoor geen nieuwe run begint.
+runs_afmelden() {
+  docker compose ps --status running --services 2>/dev/null | grep -qx dagster-webserver || return 0
+  docker compose stop dagster-daemon >/dev/null 2>&1 || true
+  docker compose exec -T dagster-webserver python -c '
+from dagster import DagsterInstance, DagsterRunStatus, RunsFilter
+i = DagsterInstance.get()
+runs = i.get_runs(filters=RunsFilter(statuses=[DagsterRunStatus.STARTING, DagsterRunStatus.STARTED, DagsterRunStatus.CANCELING]))
+for r in runs:
+    i.report_run_canceled(r, message="Afgebroken: de werk-container start opnieuw (uitrol of herstart).")
+print(len(runs))' 2>/dev/null | tail -1 | { read -r n; [ "${n:-0}" != 0 ] && ok "$n Dagster-run(s) die nog liepen, afgemeld; de volgende start vanzelf"; true; }
+}
+
 meld "Alles starten: Lakekeeper, OpenFGA, Trino, Dagster, Keycloak, portaal, OpenMetadata, Caddy"
+runs_afmelden
 docker compose up -d --remove-orphans
 # Caddy en Trino krijgen losse configuratiebestanden. Na een git pull is dat een nieuw
 # bestand, dat een draaiende container niet ziet: herstarten, dan lezen ze het opnieuw.
@@ -251,6 +268,7 @@ fi
 
 # OpenMetadata, Trino en de poort raadplegen Keycloak (en Trino ook Lakekeeper) bij het starten.
 wacht_op_keycloak
+runs_afmelden
 docker compose restart trino openmetadata poort werk dagster-daemon dagster-webserver >/dev/null
 ok "Alles draait. Caddy haalt bij de eerste aanvraag per naam een certificaat op."
 
