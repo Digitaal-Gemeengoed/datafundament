@@ -21,10 +21,12 @@ export async function platformRoutes(app: FastifyInstance): Promise<void> {
   /** De stand van het platform: onderdelen, laatste runs en de versheid per bron. */
   app.get("/api/platform", async (req) => {
     vereis(req, "platform.view");
-    const [onderdelen, runs, assets] = await Promise.all([
+    const [onderdelen, runs, assets, inCatalogus] = await Promise.all([
       d.koppelingen.gezondheid(),
       d.koppelingen.runs(25).catch(() => null),
       d.koppelingen.assets().catch(() => null),
+      // Wat er echt in Lakekeeper staat; Dagster kent ook tabellen die er (nog) niet zijn.
+      d.catalogus ? d.catalogus.tabellen().catch(() => null) : Promise.resolve(null),
     ]);
     const nu = d.nu().getTime();
     const bronnen = new Map<string, { laag: string; laatst: number | null; tabellen: number }>();
@@ -42,7 +44,11 @@ export async function platformRoutes(app: FastifyInstance): Promise<void> {
         .sort((x, y) => x.laag.localeCompare(y.laag))
         .map((b) => {
           const n = norm(b.laag);
-          return { ...b, ritme: n.ritme, stand: b.laatst === null ? "nooit" : nu - b.laatst > n.minuten * 60_000 ? "verouderd" : "vers" };
+          const inLakekeeper = inCatalogus ? inCatalogus.get(b.laag) ?? 0 : null;
+          const stand = b.laatst === null ? "nooit"
+            : inLakekeeper !== null && inLakekeeper < b.tabellen ? "onvolledig"
+            : nu - b.laatst > n.minuten * 60_000 ? "verouderd" : "vers";
+          return { ...b, in_lakekeeper: inLakekeeper, ritme: n.ritme, stand };
         }),
     };
   });

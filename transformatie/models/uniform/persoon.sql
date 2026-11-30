@@ -17,7 +17,8 @@ select
     -- Geen BSN, A-nummer of naam: die komen niet in het lakehouse (DF-ADR-015).
     pl.pseudoniem,
     {{ brp_datum('p.geboortedatum') }}              as geboortedatum,
-    p.geslachtsaanduiding                           as geslacht_code,
+    -- Eén testpersoon in de set van GBA-V heeft een lege geslachtsaanduiding: NULL, net als elders een lege waarde.
+    nullif(p.geslachtsaanduiding, '')               as geslacht_code,
     g.omschrijving                                  as geslacht,
     o.datum_overlijden,
     o.pl_id is not null                             as overleden,

@@ -51,6 +51,8 @@ export interface Diensten {
   koppelingen: Koppelingen;
   /** Inlogaccounts in Keycloak (uitnodigen, herstel); null als dat niet is ingesteld. */
   keycloak: KeycloakBeheer | null;
+  /** Lakekeeper, om te tellen wat er echt in de catalogus staat; null als dat niet is ingesteld. */
+  catalogus?: { tabellen(): Promise<Map<string, number>> } | null;
 }
 
 export type DienstenInvoer = Omit<Diensten, "sleutels" | "nu" | "mailer" | "oidc" | "koppelingen" | "keycloak"> & Partial<Pick<Diensten, "nu" | "mailer" | "oidc" | "koppelingen" | "keycloak">>;

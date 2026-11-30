@@ -22,6 +22,7 @@ const lakekeeper = config.lakekeeperRechten
   ? new LakekeeperRechten(pool, { url: config.koppelingen.lakekeeper, ...config.lakekeeperRechten },
       async (email) => (await d.keycloak?.inlogaccount(email))?.id ?? null)
   : null;
+d.catalogus = lakekeeper;
 const regels = config.trinoRegels ? new RegelSchrijver(pool, config.trinoRegels.pad, config.trinoRegels.manifest, d.nu) : null;
 
 // Elke 30 seconden: geplande statuswijzigingen, en pogingen ouder dan een dag weg.

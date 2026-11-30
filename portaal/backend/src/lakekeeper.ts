@@ -39,6 +39,7 @@ export async function gewenst(pool: pg.Pool): Promise<{ email: string; sub: stri
 
 export class LakekeeperRechten {
   private token: { waarde: string; tot: number } | null = null;
+  private telling: { tot: number; per: Map<string, number> } | null = null;
   private vorige = "";
 
   constructor(
@@ -124,5 +125,41 @@ export class LakekeeperRechten {
     const nu = (await this.pool.query("SELECT gebruiker, recht FROM lakekeeper_toewijzingen")).rows;
     this.vorige = JSON.stringify([nodig, nu]);
     return n;
+  }
+
+  /**
+   * Hoeveel tabellen er per namespace (laag) echt in Lakekeeper staan, voor het
+   * platformscherm: Dagster kent ook tabellen die (nog) niet geladen zijn.
+   * Een minuut bewaard.
+   */
+  async tabellen(warehouse = "datafundament"): Promise<Map<string, number>> {
+    if (this.telling && this.telling.tot > Date.now()) return this.telling.per;
+    const cat = async <T>(pad: string): Promise<T> => {
+      const r = await this.doeFetch(`${this.inst.url}/catalog/v1${pad}`, {
+        headers: { authorization: `Bearer ${await this.haalToken()}` }, signal: AbortSignal.timeout(10_000),
+      });
+      if (r.status === 401) this.token = null;
+      if (!r.ok) throw new Error(`Lakekeeper GET ${pad}: ${r.status}`);
+      return (await r.json()) as T;
+    };
+    const config = await cat<{ overrides?: { prefix?: string }; defaults?: { prefix?: string } }>(`/config?warehouse=${encodeURIComponent(warehouse)}`);
+    const prefix = config.overrides?.prefix ?? config.defaults?.prefix ?? "";
+    const pagina = async <T>(pad: string, veld: string): Promise<T[]> => {
+      const uit: T[] = [];
+      let volgende: string | undefined;
+      do {
+        const j = await cat<Record<string, unknown>>(`${pad}${volgende ? `?pageToken=${encodeURIComponent(volgende)}` : ""}`);
+        uit.push(...((j[veld] as T[]) ?? []));
+        volgende = (j["next-page-token"] as string | undefined) || undefined;
+      } while (volgende);
+      return uit;
+    };
+    const per = new Map<string, number>();
+    for (const ns of await pagina<string[]>(`/${prefix}/namespaces`, "namespaces")) {
+      const naam = ns.join(".");
+      per.set(naam, (await pagina<unknown>(`/${prefix}/namespaces/${encodeURIComponent(naam)}/tables`, "identifiers")).length);
+    }
+    this.telling = { tot: Date.now() + 60_000, per };
+    return per;
   }
 }

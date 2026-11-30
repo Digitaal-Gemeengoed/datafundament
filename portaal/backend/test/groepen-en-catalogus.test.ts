@@ -158,3 +158,20 @@ test("Lakekeeper: bedienen = describe, superadmin = project_admin; intrekken all
   assert.deepEqual((await pool.query("SELECT gebruiker, recht FROM lakekeeper_toewijzingen")).rows,
     [{ gebruiker: "oidc~11111111-aaaa-bbbb-cccc-000000000003", recht: "describe" }]);
 });
+
+test("Lakekeeper: tabellen per laag tellen, over meerdere pagina's", async () => {
+  const nep: typeof fetch = async (invoer) => {
+    const url = new URL(String(invoer));
+    const json = (b: unknown) => new Response(JSON.stringify(b), { status: 200, headers: { "content-type": "application/json" } });
+    if (url.pathname.endsWith("/token")) return json({ access_token: "tok", expires_in: 3600 });
+    if (url.pathname === "/catalog/v1/config") return json({ overrides: { prefix: "abc" } });
+    if (url.pathname === "/catalog/v1/abc/namespaces") return json({ namespaces: [["ruw_brp"], ["ruw_brp_stand"]] });
+    if (url.pathname === "/catalog/v1/abc/namespaces/ruw_brp/tables") {
+      return url.searchParams.get("pageToken") ? json({ identifiers: [{ name: "c" }] }) : json({ identifiers: [{ name: "a" }, { name: "b" }], "next-page-token": "2" });
+    }
+    if (url.pathname === "/catalog/v1/abc/namespaces/ruw_brp_stand/tables") return json({ identifiers: [] });
+    return new Response("?", { status: 404 });
+  };
+  const lk = new LakekeeperRechten(pool, { url: "http://lakekeeper:8181", tokenUrl: "http://keycloak:8080/x/token", clientId: "df-lk-beheer", geheim: "x" }, async () => null, nep);
+  assert.deepEqual([...(await lk.tabellen())], [["ruw_brp", 3], ["ruw_brp_stand", 0]]);
+});

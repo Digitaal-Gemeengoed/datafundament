@@ -66,7 +66,7 @@ export function Dashboard({ ik }: { ik: Ik }) {
     if (o.stand !== "ok") aandacht.push({ tekst: <>{o.naam}: {o.toelichting}</>, naar: "/platform", ernst: "let-op" });
   }
   for (const v of platform.data?.versheid ?? []) {
-    if (v.stand !== "vers") aandacht.push({ tekst: <>{v.laag}: {t(v.stand === "nooit" ? "nooitGeladen" : v.ritme === "nacht" ? "verouderdNacht" : "verouderd")}</>, naar: "/platform", ernst: "let-op" });
+    if (v.stand !== "vers") aandacht.push({ tekst: <>{v.laag}: {t(v.stand === "nooit" ? "nooitGeladen" : v.stand === "onvolledig" ? "onvolledig" : v.ritme === "nacht" ? "verouderdNacht" : "verouderd")}</>, naar: "/platform", ernst: "let-op" });
   }
 
   return (
