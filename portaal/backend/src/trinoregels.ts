@@ -13,6 +13,7 @@
  *   - verder niemand iets. Ook zonder manifest van dbt: dan is niet bekend welke
  *     kolommen gevoelig zijn, en geldt alleen een toekenning met persoonsgegevens.
  */
+import { DIENSTGEBRUIKER } from "./trinoquery.js";
 import { readFile, rename, writeFile } from "node:fs/promises";
 import type pg from "pg";
 
@@ -86,6 +87,11 @@ export async function bouwRegels(pool: pg.Pool, nu: Date, tabellen: Map<string, 
   }
   tables.push({ privileges: [] });
 
+  // Het portaal mag queries uitvoeren namens actieve accounts (DF-ADR-024), niet
+  // namens het hoofdaccount of een dienst. Niemand anders mag namens een ander.
+  const namens = (await pool.query(
+    `SELECT email FROM accounts WHERE status = 'actief' AND NOT hoofdaccount ORDER BY 1`)).rows.map((r) => r.email as string);
+
   return {
     catalogs: [
       { catalog: "(lakehouse|dwh|system)", allow: "read-only" },
@@ -94,6 +100,9 @@ export async function bouwRegels(pool: pg.Pool, nu: Date, tabellen: Map<string, 
     schemas: [{ owner: false }],
     tables,
     queries: [{ allow: ["execute"] }],
+    impersonation: namens.length
+      ? [{ original_user: regex(DIENSTGEBRUIKER), new_user: wie(namens), allow: true }]
+      : [],
   };
 }
 

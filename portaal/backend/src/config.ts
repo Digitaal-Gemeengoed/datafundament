@@ -66,6 +66,8 @@ export interface Config {
   trinoRegels: { pad: string; manifest: string } | null;
   /** Het manifest van dbt, voor het datamodel (omschrijvingen, sleutels, labels). */
   dbtManifest: string;
+  /** Queries uit het portaal (DF-ADR-024); null als TRINO_PORTAAL_WACHTWOORD niet is gezet. */
+  trinoQuery: { url: string; wachtwoord: string } | null;
   /** Waar het portaal de lijst schrijft van wie door de poort mag (DF-ADR-018); null: geen lijst. */
   poortPad: string | null;
   /**
@@ -128,6 +130,9 @@ export function leesConfig(env: NodeJS.ProcessEnv = process.env): Config {
         : null,
     },
     dbtManifest: env.DBT_MANIFEST ?? "/var/lib/dbt/laatste/manifest.json",
+    trinoQuery: env.TRINO_PORTAAL_WACHTWOORD && env.TRINO_PUBLIEK
+      ? { url: env.TRINO_PUBLIEK.replace(/\/$/, ""), wachtwoord: geheim(env, "TRINO_PORTAAL_WACHTWOORD", 20) }
+      : null,
     trinoRegels: env.TRINO_REGELS_PAD
       ? { pad: env.TRINO_REGELS_PAD, manifest: env.DBT_MANIFEST ?? "/var/lib/dbt/laatste/manifest.json" }
       : null,

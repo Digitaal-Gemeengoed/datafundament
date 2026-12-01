@@ -71,6 +71,14 @@ test("regels: data-engineers alles; een toekenning gemaskeerd; verlopen, geblokk
   assert.equal(van[1].catalog, "dwh");
   assert.deepEqual(r.tables.at(-1), { privileges: [] });
 
+  // Het portaal mag namens actieve accounts een query uitvoeren (DF-ADR-024); de geblokkeerde niet.
+  const imp = (r as unknown as { impersonation: { original_user: string; new_user: string; allow: boolean }[] }).impersonation;
+  assert.equal(imp.length, 1);
+  assert.equal(imp[0].original_user, "portaal");
+  assert.ok(new RegExp(imp[0].new_user).test("an+x@test.nl"));
+  assert.ok(!new RegExp(imp[0].new_user).test("weg@test.nl"));
+  assert.ok(!new RegExp(imp[0].new_user).test("portaal"));
+
   // Zonder manifest is niet bekend wat gevoelig is: alleen toekenningen met persoonsgegevens.
   const zonder = await bouwRegels(pool, nu, null) as { tables: Record<string, unknown>[] };
   assert.equal(zonder.tables.filter((t) => String(t.user ?? "").includes("an")).length, 0);
