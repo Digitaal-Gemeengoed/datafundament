@@ -41,3 +41,4 @@ Een besluit wordt niet herschreven. Verandert het, dan komt er een nieuw ADR, en
 | [020](DF-ADR-020-groepstoegang-en-rechten-in-lakekeeper.md) | Toegang tot data voor een groep, en rechten in Lakekeeper uit het portaal | aanvaard |
 | [021](DF-ADR-021-datamodel-in-het-portaal.md) | Het datamodel in het portaal | aanvaard |
 | [022](DF-ADR-022-meldingen-zonder-eigen-stack.md) | Meldingen vanuit het portaal, zonder eigen monitoringstack | aanvaard |
+| [023](DF-ADR-023-persoonsdossier.md) | Een persoonsdossier als dataproduct, zonder sociaal domein | voorgesteld |
