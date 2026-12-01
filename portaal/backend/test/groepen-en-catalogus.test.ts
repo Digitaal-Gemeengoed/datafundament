@@ -14,6 +14,7 @@ let pool: pg.Pool, eigenaar: pg.Pool, app: FastifyInstance;
 const klok = new Date("2026-11-27T10:00:00Z");
 const sleutels = new Sleutels(GEHEIM);
 const id: Record<string, string> = {};
+const mails: { aan: string[]; onderwerp: string; tekst: string }[] = [];
 
 async function sessie(account: string): Promise<string> {
   const token = nieuwToken();
@@ -34,7 +35,7 @@ before(async () => {
   const d = await verseDatabase("df_portaal_t20");
   pool = d.pool;
   eigenaar = d.eigenaar;
-  app = await bouwApp({ config: d.config, pool, nu: () => klok }, routes);
+  app = await bouwApp({ config: d.config, pool, nu: () => klok, mailer: { verstuur: async (b) => void mails.push(b) } }, routes);
   const groep = async (naam: string, rechten: string[], superadmin = false) =>
     (await pool.query("INSERT INTO groepen (naam, rechten, niveau, superadmin) VALUES ($1, $2, 2, $3) RETURNING id", [naam, rechten, superadmin])).rows[0].id;
   id.wonen = await groep("Team Wonen", ["toegang.aanvragen"]);
@@ -71,6 +72,10 @@ test("toegang voor een groep: alle leden, vier ogen buiten de groep, volgt het l
   const r = await vraag(anna, "POST", "/api/toegang", { ...aanvraag, groep: id.wonen });
   assert.equal(r.statusCode, 201);
   const a = r.json().id;
+  // Een mail aan wie mag beoordelen: niet de leden van de groep, wel de superadmin.
+  assert.deepEqual(mails.at(-1)!.aan, ["buiten@test.nl", "priv@test.nl", "sara@test.nl"]);
+  assert.match(mails.at(-1)!.onderwerp, /aanvraag voor woningen_per_buurt/);
+  assert.doesNotMatch(mails.at(-1)!.tekst, /Woningbouwopgave/); // het doel blijft in het portaal
   await assert.rejects(eigenaar.query("INSERT INTO beheer.toegangsaanvragen (dataproduct, aanvrager, doel, grondslag, groep, groep_naam) VALUES ('dataproduct/x', $1, 'iets om te doen', 'geen', $2, 'Privacy')", [id.anna, id.privacy]), /geen lid/);
 
   // Bram (lid) ziet de aanvraag ook; wie in de groep zit, beoordeelt niet.
@@ -85,6 +90,9 @@ test("toegang voor een groep: alle leden, vier ogen buiten de groep, volgt het l
 
   const ok = await vraag(await sessie(id.priv), "POST", `/api/toegang/${a}/beoordeling`, { besluit: "toegekend", toelichting: "Doel past bij de grondslag", met_persoonsgegevens: true });
   assert.equal(ok.statusCode, 200);
+  // Het besluit naar de aanvrager en de leden van de groep.
+  assert.deepEqual(mails.at(-1)!.aan, ["anna@test.nl", "bram@test.nl", "privlid@test.nl"]);
+  assert.match(mails.at(-1)!.tekst, /toegekend, met persoonsgegevens/);
   assert.deepEqual(await lezers(aanvraag.dataproduct), ["anna@test.nl", "bram@test.nl", "privlid@test.nl"]);
 
   // Wie erbij komt, krijgt het; wie eruit gaat of geblokkeerd wordt, verliest het.

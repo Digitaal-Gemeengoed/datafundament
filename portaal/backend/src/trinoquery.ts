@@ -74,7 +74,7 @@ export class TrinoQuery {
     }
   }
 
-  async voerUit(email: string, sql: string): Promise<Uitkomst> {
+  async voerUit(email: string, sql: string, maxRijen = MAX_RIJEN): Promise<Uitkomst> {
     const begin = this.klok();
     const koppen = this.koppen(email);
     const uit: Uitkomst = { queryId: null, kolommen: [], rijen: [], afgekapt: false, duurMs: 0, fout: null };
@@ -83,7 +83,7 @@ export class TrinoQuery {
       uit.queryId ??= a.id ?? null;
       if (a.columns && !uit.kolommen.length) uit.kolommen = a.columns.map((k) => ({ naam: k.name, type: k.type }));
       for (const rij of a.data ?? []) {
-        if (uit.rijen.length >= MAX_RIJEN) { uit.afgekapt = true; break; }
+        if (uit.rijen.length >= maxRijen) { uit.afgekapt = true; break; }
         uit.rijen.push(rij);
       }
       if (a.error) {

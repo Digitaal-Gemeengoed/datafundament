@@ -709,3 +709,13 @@ a.ab-getalkaart:hover { border-color: var(--ab-blauw); box-shadow: 0 4px 12px rg
 .ab-q-uitkomst { max-height: 60vh; overflow: auto; }
 .ab-q-uitkomst td { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .ab-q-leeg { color: #8a8a8a; }
+.ab-q-indeling { display: grid; grid-template-columns: minmax(200px, 260px) minmax(0, 1fr); gap: 24px; align-items: start; }
+@media (max-width: 900px) { .ab-q-indeling { grid-template-columns: 1fr; } }
+.ab-q-mijn { border: 1px solid #e2e8f0; border-radius: 6px; padding: 10px 12px; max-height: 75vh; overflow: auto; font-size: 13px; }
+.ab-q-mijn details { margin: 4px 0; }
+.ab-q-mijn details details { margin-left: 12px; }
+.ab-q-mijn ul, .ab-opvragen-kolommen { list-style: none; margin: 2px 0 6px 12px; padding: 0; }
+.ab-q-mijn .ab-linkknop { padding: 0; }
+.ab-grijs { color: var(--ab-grijs); }
+.ab-opvragen { margin-top: 6px; }
+.ab-opvragen summary { cursor: pointer; color: var(--ab-blauw); font-size: 13px; }
