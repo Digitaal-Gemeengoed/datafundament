@@ -6,6 +6,7 @@ import {
 import { api } from "../api";
 import { t, tijd } from "../i18n";
 import { useLaden } from "./gedeeld";
+import { Herkomst } from "./Herkomst";
 
 interface Kolom { naam: string; type: string; verplicht: boolean; sleutel: boolean; privacy: string | null; omschrijving: string | null }
 interface Tabel { naam: string; omschrijving: string | null; kolommen: Kolom[] }
@@ -28,13 +29,23 @@ export function Datamodel() {
   const [keuze, zetKeuze] = useState("");
   const [alles, zetAlles] = useState(false);
   const laag = data?.lagen.find((l) => l.laag === keuze) ?? data?.lagen[0];
+  const [tab, zetTab] = useState<"tabellen" | "herkomst">(() => (new URLSearchParams(location.search).get("tab") === "herkomst" ? "herkomst" : "tabellen"));
+  const kiesTab = (x: "tabellen" | "herkomst") => { zetTab(x); history.replaceState(null, "", x === "herkomst" ? "?tab=herkomst" : location.pathname); };
 
   return (
     <>
       <Heading1>{t("datamodel")}</Heading1>
-      <Paragraph className="ab-klein">{t("datamodelUitleg")}</Paragraph>
-      {fout && <Alert type="error"><Paragraph>{fout}</Paragraph></Alert>}
-      {data && laag && (
+      <div className="hk-tabs" role="tablist">
+        {(["tabellen", "herkomst"] as const).map((x) => (
+          <button key={x} type="button" role="tab" aria-selected={tab === x} className={`hk-tab${tab === x ? " hk-tab-aan" : ""}`} onClick={() => kiesTab(x)}>
+            {t(x === "tabellen" ? "dmTabTabellen" : "dmTabHerkomst")}
+          </button>
+        ))}
+      </div>
+      {tab === "herkomst" && <Herkomst naarTabellen={(l) => { zetKeuze(l); kiesTab("tabellen"); }} />}
+      {tab === "tabellen" && <Paragraph className="ab-klein">{t("datamodelUitleg")}</Paragraph>}
+      {tab === "tabellen" && fout && <Alert type="error"><Paragraph>{fout}</Paragraph></Alert>}
+      {tab === "tabellen" && data && laag && (
         <>
           <div className="dm-keuze">
             <FormField label={<FormLabel htmlFor="dm-laag">{t("laag")}</FormLabel>}>

@@ -719,3 +719,35 @@ a.ab-getalkaart:hover { border-color: var(--ab-blauw); box-shadow: 0 4px 12px rg
 .ab-grijs { color: var(--ab-grijs); }
 .ab-opvragen { margin-top: 6px; }
 .ab-opvragen summary { cursor: pointer; color: var(--ab-blauw); font-size: 13px; }
+
+/* Herkomst (DF-ADR-025) */
+.hk-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--ab-rand); margin: 4px 0 14px; }
+.hk-tab { background: none; border: 0; border-bottom: 3px solid transparent; padding: 8px 14px; font: 600 14px var(--ab-letter); color: var(--ab-grijs); cursor: pointer; }
+.hk-tab:hover { color: var(--ab-tekst); }
+.hk-tab-aan { color: var(--ab-blauw); border-bottom-color: var(--ab-blauw); }
+.hk-kolomkop { font: 600 12px var(--ab-letter); fill: var(--ab-grijs); text-transform: uppercase; letter-spacing: .04em; }
+.hk-stap { cursor: pointer; outline: none; }
+.hk-doos { fill: var(--ab-kaart); stroke: var(--ab-rand-sterk); stroke-width: 1; }
+.hk-stap:hover .hk-doos, .hk-stap:focus-visible .hk-doos { stroke: var(--ab-blauw); stroke-width: 2; }
+.hk-gekozen .hk-doos { stroke: var(--ab-blauw); stroke-width: 2.5; }
+.hk-band { fill: var(--ab-grijs); }
+.hk-bron .hk-band { fill: #64748b; }
+.hk-ruw .hk-band { fill: #a16207; }
+.hk-stand .hk-band { fill: #ca8a04; }
+.hk-geodata .hk-band { fill: #15803d; }
+.hk-uniform .hk-band { fill: var(--ab-blauw); }
+.hk-dataproduct .hk-band { fill: #7c3aed; }
+.hk-naam { font: 600 13px var(--ab-letter); fill: var(--ab-tekst); }
+.hk-onder { font: 11px var(--ab-letter); fill: var(--ab-grijs); }
+.hk-uit { opacity: .25; }
+.hk-schemas { margin: 0 0 16px; padding-left: 18px; }
+.hk-details { border: 1px solid var(--ab-rand); border-radius: var(--ab-hoek-groot); background: var(--ab-kaart); padding: 12px 18px 16px; margin: 8px 0 24px; }
+.hk-soortlabel { font: 500 12px var(--ab-letter); color: var(--ab-grijs); border: 1px solid var(--ab-rand); border-radius: 999px; padding: 2px 8px; vertical-align: middle; }
+.hk-buren div { margin: 2px 0; }
+.hk-stapknop { margin-right: 10px; }
+.hk-code { white-space: pre; overflow: auto; max-height: 60vh; background: #0f172a; color: #e2e8f0; padding: 12px 14px; border-radius: var(--ab-hoek); font-size: 12px; line-height: 1.5; word-break: normal; }
+.hk-github { font-weight: 400; margin-left: 8px; }
+.hk-bestanden { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.hk-bestanden [aria-pressed="true"] { border-color: var(--ab-blauw); }
+.hk-tabellen { columns: 3 220px; margin: 0 0 10px; padding-left: 18px; }
+.hk-privacy { color: var(--ab-oranje); }
