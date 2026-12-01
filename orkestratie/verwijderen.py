@@ -53,7 +53,7 @@ def verwijder_persoon(context: OpExecutionContext, config: Verzoek):
     verwijderd, opgeruimd, pl_ids = {}, 0, []
     if pseudoniem:
         con = lakehouse.verbind()
-        tabellen = lakehouse.tabellen(con, ["ruw_brp", "ruw_sociaal", "uniform"])
+        tabellen = lakehouse.tabellen(con, ["ruw_brp", "ruw_sociaal", "uniform", "dataproduct"])
         for schema in ("ruw_brp_stand", "ruw_brp"):
             if (schema, "persoonslijst") in tabellen:
                 pl_ids += [r[0] for r in con.execute(
@@ -66,7 +66,9 @@ def verwijder_persoon(context: OpExecutionContext, config: Verzoek):
                 waar = f"id IN ({lijst})"
             elif pl_ids and "pl_id" in kolommen and (schema.startswith("ruw_brp") or schema == "uniform"):
                 waar = f"pl_id IN ({lijst})"
-            elif schema in PERSOONSGEBONDEN and "pseudoniem" in kolommen:
+            elif (schema in PERSOONSGEBONDEN or schema == "dataproduct") and "pseudoniem" in kolommen:
+                # Een dataproduct per persoon (persoonsdossier): de rijen nu weg, niet pas bij de
+                # volgende keten, en met de oude snapshots, anders bleef de persoon via time travel te volgen.
                 waar = "pseudoniem = $p"
             if not waar:
                 continue

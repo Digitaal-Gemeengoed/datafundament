@@ -63,3 +63,29 @@ models:
 
   - name: dwh_testpersonen_per_buurt
     description: Hetzelfde dataproduct in PostGIS, met geometrie, sleutel en ruimtelijke index.
+
+  - name: persoonsdossier
+    description: >
+      Dataproduct, het dossier van één persoon als tijdlijn: BRP (geboorte, adressen,
+      overlijden), WOZ, belastingen, meldingen openbare ruimte en zaken, gekoppeld op
+      het pseudoniem. Zonder sociaal domein (DF-ADR-023). Een persoon volgen vraagt
+      een toekenning met persoonsgegevens.
+    columns:
+      - name: regel_id
+        tests:
+          - not_null
+          - unique: {config: {severity: warn}}
+      - name: pseudoniem
+        config: {meta: {privacy: persoonsgegeven}}
+        tests: [not_null]
+      - name: domein
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['BRP', 'WOZ', 'Belastingen', 'Meldingen', 'Zaken']
+      - name: omschrijving
+        description: Adres, object of onderwerp; kan tot de persoon herleiden.
+        config: {meta: {privacy: persoonsgegeven}}
+      - name: bronsleutel
+        description: De sleutel in de bron (aanslagnummer, signaalnummer, zaaknummer, ...).
+        config: {meta: {privacy: persoonsgegeven}}

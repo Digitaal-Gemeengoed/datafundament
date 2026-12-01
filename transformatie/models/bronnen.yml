@@ -42,6 +42,8 @@ sources:
         columns:
           - name: hoofdadres_identificatie
             meta: {verwijst_naar: nummeraanduiding.identificatie}
+      - name: nummeraanduiding
+      - name: openbare_ruimte
 
   - name: ruw_woz_stand
     database: lakehouse
@@ -54,6 +56,14 @@ sources:
             meta: {sleutel: true}
           - name: verblijfsobject_identificatie
             meta: {verwijst_naar: ruw_bag_stand.verblijfsobject.identificatie}
+      - name: belanghebbende
+        columns:
+          - name: wozobjectnummer
+            meta: {verwijst_naar: object.wozobjectnummer}
+      - name: waarde
+        columns:
+          - name: wozobjectnummer
+            meta: {verwijst_naar: object.wozobjectnummer}
 
   - name: ruw_belastingen_stand
     database: lakehouse
@@ -64,7 +74,7 @@ sources:
         columns:
           - name: aanslagnummer
             meta: {sleutel: true}
-          - name: wozobjectnummer
+          - name: woz_objectnummer
             meta: {verwijst_naar: ruw_woz_stand.object.wozobjectnummer}
 
   - name: ruw_mor_stand
@@ -78,3 +88,17 @@ sources:
             meta: {sleutel: true}
           - name: nummeraanduiding_identificatie
             meta: {verwijst_naar: ruw_bag_stand.nummeraanduiding.identificatie}
+
+  - name: ruw_zaken_stand
+    database: lakehouse
+    schema: ruw_zaken_stand
+    description: Zaken uit de Zaken-API (huidige stand).
+    tables:
+      - name: zaken
+        columns:
+          - name: url
+            meta: {sleutel: true}
+      - name: rollen
+        columns:
+          - name: zaak
+            meta: {verwijst_naar: zaken.url}
