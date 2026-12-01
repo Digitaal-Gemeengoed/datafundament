@@ -751,3 +751,8 @@ a.ab-getalkaart:hover { border-color: var(--ab-blauw); box-shadow: 0 4px 12px rg
 .hk-bestanden [aria-pressed="true"] { border-color: var(--ab-blauw); }
 .hk-tabellen { columns: 3 220px; margin: 0 0 10px; padding-left: 18px; }
 .hk-privacy { color: var(--ab-oranje); }
+
+/* Dataproducten: lange omschrijvingen breken af; bovenstrooms één per regel. */
+.ab-tabel td.dp-naam { white-space: normal; min-width: 280px; }
+.ab-tabel td.dp-boven { min-width: 250px; }
+.ab-tabel td.dp-boven .ab-mono { word-break: normal; overflow-wrap: anywhere; }

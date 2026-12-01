@@ -49,14 +49,17 @@ export function Dataproducten({ ik }: { ik: Ik }) {
                 <TableBody>
                   {rijen.map((a) => (
                     <TableRow key={a.sleutel}>
-                      <TableCell>
+                      <TableCell className="dp-naam">
                         <span className="ab-mono">{a.sleutel}</span>
                         {a.omschrijving && <div className="ab-klein">{a.omschrijving.split("\n")[0]}</div>}
                         {a.eigenaren.length > 0 && <div className="ab-klein">{t("eigenaar")}: {a.eigenaren.join(", ")}</div>}
                       </TableCell>
                       <TableCell>{a.soorten.join(", ") || "—"}</TableCell>
                       <TableCell title={a.laatst ? tijd(new Date(a.laatst).toISOString()) : undefined}>{a.laatst ? relatief(new Date(a.laatst).toISOString()) : t("nooit")}</TableCell>
-                      <TableCell className="ab-klein ab-mono">{a.bovenstrooms.slice(0, 4).join(", ")}{a.bovenstrooms.length > 4 ? ` +${a.bovenstrooms.length - 4}` : ""}</TableCell>
+                      <TableCell className="ab-klein dp-boven">
+                        {a.bovenstrooms.slice(0, 4).map((b) => <div key={b} className="ab-mono">{b}</div>)}
+                        {a.bovenstrooms.length > 4 && <div title={a.bovenstrooms.slice(4).join("\n")}>+{a.bovenstrooms.length - 4}</div>}
+                      </TableCell>
                       {laag === "dataproduct" && kanAanvragen && (
                         <TableCell><L naar={`/toegang?dataproduct=${encodeURIComponent(a.sleutel)}`}>{t("toegangAanvragen")}</L></TableCell>
                       )}
