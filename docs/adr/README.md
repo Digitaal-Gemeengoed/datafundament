@@ -44,3 +44,4 @@ Een besluit wordt niet herschreven. Verandert het, dan komt er een nieuw ADR, en
 | [023](DF-ADR-023-persoonsdossier.md) | Een persoonsdossier als dataproduct, zonder sociaal domein | voorgesteld (demonstratie) |
 | [024](DF-ADR-024-query-in-het-portaal.md) | SQL uitvoeren in het portaal, namens wie is ingelogd | aanvaard |
 | [025](DF-ADR-025-herkomst-in-het-portaal.md) | De herkomst van de data in het portaal | aanvaard |
+| [026](DF-ADR-026-parameters-en-grafiek.md) | Parameters en een grafiek bij een query | aanvaard |

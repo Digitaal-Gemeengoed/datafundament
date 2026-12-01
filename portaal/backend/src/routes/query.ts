@@ -3,6 +3,7 @@ import { vereis } from "../toegang.js";
 import { AppFout } from "../app.js";
 import { MAX_SQL } from "../trinoquery.js";
 import { mijnData, type MijnTabel } from "../mijndata.js";
+import { ParameterFout, vulIn, type Waarde } from "../parameters.js";
 
 /**
  * SQL uitvoeren vanuit het portaal (DF-ADR-024). Trino bepaalt wat je ziet: de
@@ -30,9 +31,16 @@ export async function queryRoutes(app: FastifyInstance): Promise<void> {
     const p = req.persoon!;
     if (p.hoofdaccount || p.nood) throw new AppFout(403, "hoofdaccount", "Het hoofdaccount voert geen queries uit; log in met je eigen account.");
     if (!d.query) throw new AppFout(503, "geen-trino", "Het portaal is niet ingericht om queries uit te voeren.");
-    const sql = String((req.body as { sql?: unknown } | null)?.sql ?? "").trim().replace(/;\s*$/, "");
+    const lijf = (req.body ?? {}) as { sql?: unknown; parameters?: Record<string, Waarde> };
+    let sql = String(lijf.sql ?? "").trim().replace(/;\s*$/, "");
     if (!sql) throw new AppFout(400, "leeg", "Er is geen query.");
     if (sql.length > MAX_SQL) throw new AppFout(400, "te-lang", `Een query mag hoogstens ${MAX_SQL} tekens zijn.`);
+    try {
+      sql = vulIn(sql, lijf.parameters && typeof lijf.parameters === "object" ? lijf.parameters : {});
+    } catch (e) {
+      if (e instanceof ParameterFout) throw new AppFout(400, "parameter", e.message);
+      throw e;
+    }
     if (bezig.has(p.id)) throw new AppFout(409, "bezig", "Je vorige query loopt nog.");
     bezig.add(p.id);
     try {

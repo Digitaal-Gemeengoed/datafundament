@@ -57,6 +57,12 @@ models:
 
   - name: testpersonen_per_buurt
     description: Dataproduct, testpersonen per buurt naast de kerncijfers van CBS.
+    # Velden voor het opvragen in het portaal (DF-ADR-026). Optioneel: leeg = geen filter.
+    config:
+      meta:
+        parameters:
+          - {naam: gemeente, kolom: gemeentenaam, type: tekst, omschrijving: "Naam van de gemeente, bijvoorbeeld Haarlem"}
+          - {naam: minimaal, kolom: testpersonen, type: getal, vergelijking: ">=", omschrijving: "Alleen buurten met minstens zoveel testpersonen"}
     columns:
       - name: buurtcode
         tests: [unique, not_null]
@@ -70,6 +76,12 @@ models:
       overlijden), WOZ, belastingen, meldingen openbare ruimte en zaken, gekoppeld op
       het pseudoniem. Zonder sociaal domein (DF-ADR-023). Een persoon volgen vraagt
       een toekenning met persoonsgegevens.
+    config:
+      meta:
+        parameters:
+          - {naam: pseudoniem, kolom: pseudoniem, type: tekst, verplicht: true, omschrijving: "Het pseudoniem van de persoon"}
+          - {naam: domein, kolom: domein, type: tekst, keuzes: [BRP, WOZ, Belastingen, Meldingen, Zaken], omschrijving: "Alleen dit domein"}
+          - {naam: vanaf, kolom: datum, type: datum, vergelijking: ">=", omschrijving: "Gebeurtenissen vanaf deze datum"}
     columns:
       - name: regel_id
         tests:

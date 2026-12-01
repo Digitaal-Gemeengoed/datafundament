@@ -1,11 +1,14 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import {
   Alert, FormField, FormLabel, Heading1, Paragraph, PrimaryActionButton, SecondaryActionButton,
-  Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow, Textarea,
+  Select, SelectOption, Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow, Textarea, Textbox,
 } from "@utrecht/component-library-react";
 import { api, ApiFout } from "../api";
 import { t } from "../i18n";
 import { eersteQuery, mijnData, type MijnTabel } from "./MijnData";
+import { gokType, TYPES, vindParameters, type ParamType, type Parameter } from "./parameters";
+// Observable Plot is groot: pas laden als iemand de grafiek opent.
+const Grafiek = lazy(() => import("./Grafiek").then((m) => ({ default: m.Grafiek })));
 
 interface Uitkomst {
   queryId: string | null;
@@ -20,7 +23,7 @@ const VOORBEELDEN: [string, string][] = [
   ["qSchemas", "SHOW SCHEMAS FROM lakehouse"],
   ["qDataproducten", "SHOW TABLES FROM lakehouse.dataproduct"],
   ["qPerBuurt", "SELECT buurtnaam, testpersonen, aantal_inwoners_cbs\nFROM lakehouse.dataproduct.testpersonen_per_buurt\nORDER BY testpersonen DESC\nLIMIT 20"],
-  ["qDossier", "SELECT datum, datum_tot, domein, gebeurtenis, omschrijving, bedrag, status\nFROM lakehouse.dataproduct.persoonsdossier\nWHERE pseudoniem = (SELECT min(pseudoniem) FROM lakehouse.dataproduct.persoonsdossier)\nORDER BY datum"],
+  ["qDossier", "SELECT datum, datum_tot, domein, gebeurtenis, omschrijving, bedrag, status\nFROM lakehouse.dataproduct.persoonsdossier\nWHERE pseudoniem = (SELECT min(pseudoniem) FROM lakehouse.dataproduct.persoonsdossier)\n  AND (:domein IS NULL OR domein = :domein)\nORDER BY datum"],
 ];
 const SLEUTEL = "df-query";
 
@@ -61,13 +64,24 @@ export function Query() {
   const [bezig, zetBezig] = useState(false);
   const [u, zetU] = useState<Uitkomst | null>(null);
   const [fout, zetFout] = useState<string | null>(null);
+  const [weergave, zetWeergave] = useState<"tabel" | "grafiek">("tabel");
+  // Parameters (DF-ADR-026): :naam in de SQL wordt een veld; type, keuzes en uitleg uit dbt als die er zijn.
+  const namen = useMemo(() => vindParameters(sql), [sql]);
+  const uitDbt = useMemo(() => {
+    const m = new Map<string, Parameter>();
+    for (const x of tabellen ?? []) for (const p of x.parameters ?? []) if (!m.has(p.naam.toLowerCase())) m.set(p.naam.toLowerCase(), p);
+    return m;
+  }, [tabellen]);
+  const [waarden, zetWaarden] = useState<Record<string, { type: ParamType; waarde: string }>>({});
+  const waardeVan = (n: string) => waarden[n] ?? { type: (TYPES as readonly string[]).includes(uitDbt.get(n)?.type ?? "") ? uitDbt.get(n)!.type as ParamType : gokType(n), waarde: "" };
+  const ontbreekt = namen.filter((n) => uitDbt.get(n)?.verplicht && !waardeVan(n).waarde.trim());
 
   const zet = (s: string) => { zetSql(s); try { localStorage.setItem(SLEUTEL, s); } catch { /* niet bewaren */ } };
   const voerUit = async () => {
-    if (bezig || !sql.trim()) return;
+    if (bezig || !sql.trim() || ontbreekt.length) return;
     zetBezig(true); zetFout(null); zetU(null);
     try {
-      zetU(await api<Uitkomst>("POST", "/api/query", { sql }));
+      zetU(await api<Uitkomst>("POST", "/api/query", { sql, parameters: Object.fromEntries(namen.map((n) => [n, waardeVan(n)])) }));
     } catch (e) {
       zetFout(e instanceof ApiFout ? e.message : String(e));
     } finally {
@@ -116,13 +130,43 @@ export function Query() {
       </div>
       <form onSubmit={(e) => { e.preventDefault(); void voerUit(); }}>
         <FormField label={<FormLabel htmlFor="q-sql">SQL</FormLabel>}>
-          <Textarea id="q-sql" className="ab-mono ab-q-sql" rows={8} spellCheck={false} value={sql}
+          <Textarea id="q-sql" className="ab-mono ab-q-sql" rows={Math.min(20, Math.max(8, sql.split("\n").length + 1))} spellCheck={false} value={sql}
             onChange={(e) => zet(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); void voerUit(); } }} />
         </FormField>
+        {namen.length > 0 && (
+          <fieldset className="ab-q-param">
+            <legend>{t("qParameters")}</legend>
+            {namen.map((n) => {
+              const w = waardeVan(n), d = uitDbt.get(n);
+              const zetW = (x: Partial<{ type: ParamType; waarde: string }>) => zetWaarden({ ...waarden, [n]: { ...w, ...x } });
+              return (
+                <div key={n} className="ab-q-veld">
+                  <label htmlFor={`qp-${n}`} className="ab-mono">:{n}{d?.verplicht && " *"}</label>
+                  {d?.keuzes?.length ? (
+                    <Select id={`qp-${n}`} value={w.waarde} onChange={(e) => zetW({ waarde: e.target.value })}>
+                      <SelectOption value="">{t("qAlle")}</SelectOption>
+                      {d.keuzes.map((k) => <SelectOption key={k} value={k}>{k}</SelectOption>)}
+                    </Select>
+                  ) : (
+                    <Textbox id={`qp-${n}`} value={w.waarde} maxLength={1000}
+                      type={w.type === "datum" ? "date" : w.type === "tijdstip" ? "datetime-local" : "text"}
+                      inputMode={w.type === "getal" ? "decimal" : undefined}
+                      placeholder={d?.verplicht ? "" : t("qLeegIsAlles")}
+                      onChange={(e) => zetW({ waarde: e.target.value })} />
+                  )}
+                  <Select aria-label={t("qType")} value={w.type} onChange={(e) => zetW({ type: e.target.value as ParamType, waarde: "" })}>
+                    {TYPES.map((x) => <SelectOption key={x} value={x}>{t(`qt_${x}` as Parameters<typeof t>[0])}</SelectOption>)}
+                  </Select>
+                  {d?.omschrijving && <span className="ab-klein">{d.omschrijving}</span>}
+                </div>
+              );
+            })}
+          </fieldset>
+        )}
         <div className="ab-q-knoppen">
-          <PrimaryActionButton type="submit" disabled={bezig}>{bezig ? t("qBezig") : t("qUitvoeren")}</PrimaryActionButton>
-          <span className="ab-klein">{t("qSneltoets")}</span>
+          <PrimaryActionButton type="submit" disabled={bezig || ontbreekt.length > 0}>{bezig ? t("qBezig") : t("qUitvoeren")}</PrimaryActionButton>
+          <span className="ab-klein">{ontbreekt.length ? `${t("qVulIn")}: ${ontbreekt.map((n) => `:${n}`).join(", ")}` : t("qSneltoets")}</span>
         </div>
       </form>
       {fout && <Alert type="error"><Paragraph>{fout}</Paragraph></Alert>}
@@ -134,7 +178,21 @@ export function Query() {
             {u.queryId && <> · <span className="ab-mono">{u.queryId}</span></>}
             {" "}{u.rijen.length > 0 && <SecondaryActionButton onClick={download}>{t("qCsv")}</SecondaryActionButton>}
           </Paragraph>
-          {u.kolommen.length > 0 && (
+          {u.kolommen.length > 0 && u.rijen.length > 0 && (
+            <div className="hk-tabs" role="tablist">
+              {(["tabel", "grafiek"] as const).map((x) => (
+                <button key={x} type="button" role="tab" aria-selected={weergave === x} className={`hk-tab${weergave === x ? " hk-tab-aan" : ""}`} onClick={() => zetWeergave(x)}>
+                  {t(x === "tabel" ? "qTabel" : "qGrafiek")}
+                </button>
+              ))}
+            </div>
+          )}
+          {weergave === "grafiek" && u.rijen.length > 0 && (
+            <Suspense fallback={<Paragraph className="ab-klein">{t("laden")}</Paragraph>}>
+              <Grafiek key={u.queryId ?? ""} kolommen={u.kolommen} rijen={u.rijen} naam={`query-${u.queryId ?? "uitkomst"}`} />
+            </Suspense>
+          )}
+          {(weergave === "tabel" || !u.rijen.length) && u.kolommen.length > 0 && (
             <div className="ab-tabel ab-q-uitkomst">
               <Table>
                 <TableHeader>

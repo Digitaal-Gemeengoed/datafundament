@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@nl-design-system-unstable/haarlem-design-tokens": "1.0.0",
+    "@observablehq/plot": "^0.6.19",
     "@utrecht/component-library-css": "^9.0.16",
     "@utrecht/component-library-react": "^15.0.1",
     "react": "^19.3.1",
