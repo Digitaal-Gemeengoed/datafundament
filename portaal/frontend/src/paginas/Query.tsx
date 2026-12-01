@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Alert, FormField, FormLabel, Heading1, Paragraph, PrimaryActionButton, SecondaryActionButton,
   Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow, Textarea,
 } from "@utrecht/component-library-react";
 import { api, ApiFout } from "../api";
 import { t } from "../i18n";
+import { eersteQuery, mijnData, type MijnTabel } from "./MijnData";
 
 interface Uitkomst {
   queryId: string | null;
@@ -23,6 +24,15 @@ const VOORBEELDEN: [string, string][] = [
 ];
 const SLEUTEL = "df-query";
 
+function perSchema(l: MijnTabel[]): [string, MijnTabel[]][] {
+  const m = new Map<string, MijnTabel[]>();
+  for (const x of l) {
+    const k = `${x.catalog}.${x.schema}`;
+    m.set(k, [...(m.get(k) ?? []), x]);
+  }
+  return [...m.entries()];
+}
+
 function waarde(v: unknown): string {
   if (v === null || v === undefined) return "—";
   if (typeof v === "object") return JSON.stringify(v);
@@ -40,7 +50,14 @@ function csv(u: Uitkomst): string {
 
 /** SQL uitvoeren in Trino, namens jezelf en met je eigen rechten (DF-ADR-024). */
 export function Query() {
-  const [sql, zetSql] = useState(() => { try { return localStorage.getItem(SLEUTEL) ?? VOORBEELDEN[0][1]; } catch { return VOORBEELDEN[0][1]; } });
+  const [sql, zetSql] = useState(() => {
+    const uitLink = new URLSearchParams(location.search).get("sql");
+    if (uitLink) return uitLink;
+    try { return localStorage.getItem(SLEUTEL) ?? VOORBEELDEN[0][1]; } catch { return VOORBEELDEN[0][1]; }
+  });
+  const [tabellen, zetTabellen] = useState<MijnTabel[] | null>(null);
+  const [tabelFout, zetTabelFout] = useState<string | null>(null);
+  useEffect(() => { mijnData().then(zetTabellen, (e) => zetTabelFout(e instanceof ApiFout ? e.message : String(e))); }, []);
   const [bezig, zetBezig] = useState(false);
   const [u, zetU] = useState<Uitkomst | null>(null);
   const [fout, zetFout] = useState<string | null>(null);
@@ -70,6 +87,29 @@ export function Query() {
     <>
       <Heading1>{t("query")}</Heading1>
       <Paragraph className="ab-klein">{t("queryUitleg")}</Paragraph>
+      <div className="ab-q-indeling">
+      <aside className="ab-q-mijn">
+        <strong>{t("mijnData")}</strong>
+        {tabelFout && <div className="ab-klein">{tabelFout}</div>}
+        {tabellen === null && !tabelFout && <div className="ab-klein">{t("laden")}</div>}
+        {tabellen?.length === 0 && <div className="ab-klein">{t("mijnDataLeeg")}</div>}
+        {perSchema(tabellen ?? []).map(([schema, lijst]) => (
+          <details key={schema} open={(tabellen?.length ?? 0) <= 12}>
+            <summary className="ab-mono">{schema}</summary>
+            {lijst.map((x) => (
+              <details key={x.volledig} className="ab-q-tabel">
+                <summary>
+                  <button type="button" className="ab-linkknop ab-mono" title={t("qTabelKiezen")} onClick={(e) => { e.preventDefault(); zet(eersteQuery(x, x.volledig)); }}>{x.tabel}</button>
+                </summary>
+                <ul className="ab-klein">
+                  {x.kolommen.map((k) => <li key={k.naam}><span className="ab-mono">{k.naam}</span> <span className="ab-grijs">{k.type}</span>{k.gemaskeerd && <> · <strong>{t("gemaskeerd")}</strong></>}</li>)}
+                </ul>
+              </details>
+            ))}
+          </details>
+        ))}
+      </aside>
+      <div className="ab-q-werk">
       <div className="ab-q-voorbeelden">
         <span className="ab-klein">{t("qVoorbeelden")}</span>
         {VOORBEELDEN.map(([k, s]) => <SecondaryActionButton key={k} onClick={() => zet(s)}>{t(k as Parameters<typeof t>[0])}</SecondaryActionButton>)}
@@ -110,6 +150,8 @@ export function Query() {
           )}
         </>
       )}
+      </div>
+      </div>
     </>
   );
 }

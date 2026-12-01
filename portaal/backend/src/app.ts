@@ -57,7 +57,7 @@ export interface Diensten {
     kolommen?(kies: (laag: string) => boolean): Promise<Map<string, Map<string, { naam: string; type: string; verplicht: boolean }[]>>>;
   } | null;
   /** SQL uitvoeren in Trino namens de ingelogde persoon (DF-ADR-024); null als dat niet is ingesteld. */
-  query?: { voerUit(email: string, sql: string): Promise<import("./trinoquery.js").Uitkomst> } | null;
+  query?: { voerUit(email: string, sql: string, maxRijen?: number): Promise<import("./trinoquery.js").Uitkomst> } | null;
 }
 
 export type DienstenInvoer = Omit<Diensten, "sleutels" | "nu" | "mailer" | "oidc" | "koppelingen" | "keycloak"> & Partial<Pick<Diensten, "nu" | "mailer" | "oidc" | "koppelingen" | "keycloak">>;

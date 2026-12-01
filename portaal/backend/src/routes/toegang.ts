@@ -2,6 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { AppFout } from "../app.js";
 import { schrijfAudit } from "../audit.js";
 import { vereis } from "../toegang.js";
+import { mailAanvraag, mailBesluit } from "../toegangmail.js";
 import { RegelSchrijver, bouwRegels, trinoTabel } from "../trinoregels.js";
 
 export { trinoTabel };
@@ -75,6 +76,9 @@ export async function toegangRoutes(app: FastifyInstance): Promise<void> {
       );
       await schrijfAudit(d.pool, { account: p.id, email: p.email, actie: "toegang.aangevraagd", doel: req.body.dataproduct, ip: req.ip, resultaat: "ok",
         details: { aanvraag: r.rows[0].id, ...(groep ? { groep: groep.id, groep_naam: groep.naam } : {}) } });
+      await mailAanvraag(d.pool, d.mailer, d.config.herkomst, {
+        dataproduct: req.body.dataproduct, aanvrager: p.id, aanvragerNaam: p.naam, groep: groep?.id ?? null, groepNaam: groep?.naam ?? null,
+      }).catch((e) => req.log.warn({ err: e }, "mail over de aanvraag niet verstuurd"));
       antwoord.code(201);
       return { id: r.rows[0].id };
     },
@@ -111,6 +115,9 @@ export async function toegangRoutes(app: FastifyInstance): Promise<void> {
       await d.pool.query("UPDATE toegangsaanvragen SET status = $2, beoordelaar = $3, beoordeeld = $4, toelichting = $5, met_persoonsgegevens = $6 WHERE id = $1",
         [req.params.id, req.body.besluit, p.id, d.nu(), req.body.toelichting, met]);
       await schrijfAudit(d.pool, { account: p.id, email: p.email, actie: `toegang.${req.body.besluit}`, doel: t.dataproduct, ip: req.ip, resultaat: "ok", details: { aanvraag: req.params.id, toelichting: req.body.toelichting, met_persoonsgegevens: met, ...(t.groep ? { groep: t.groep, groep_naam: t.groep_naam } : {}) } });
+      await mailBesluit(d.pool, d.mailer, d.config.herkomst, {
+        dataproduct: t.dataproduct, aanvrager: t.aanvrager, groep: t.groep, groepNaam: t.groep_naam, besluit: req.body.besluit, met,
+      }).catch((e) => req.log.warn({ err: e }, "mail over het besluit niet verstuurd"));
       return { status: req.body.besluit };
     },
   );

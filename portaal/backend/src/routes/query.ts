@@ -2,6 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { vereis } from "../toegang.js";
 import { AppFout } from "../app.js";
 import { MAX_SQL } from "../trinoquery.js";
+import { mijnData, type MijnTabel } from "../mijndata.js";
 
 /**
  * SQL uitvoeren vanuit het portaal (DF-ADR-024). Trino bepaalt wat je ziet: de
@@ -10,6 +11,19 @@ import { MAX_SQL } from "../trinoquery.js";
 export async function queryRoutes(app: FastifyInstance): Promise<void> {
   const d = app.diensten;
   const bezig = new Set<string>();
+  const bewaard = new Map<string, { tot: number; tabellen: MijnTabel[] }>();
+
+  /** De tabellen die ik mag lezen, met kolommen en wat gemaskeerd is. Een minuut bewaard. */
+  app.get("/api/query/tabellen", async (req) => {
+    vereis(req, "dataproducten.view");
+    const p = req.persoon!;
+    if (p.hoofdaccount || p.nood || !d.query) return { tabellen: [] };
+    const b = bewaard.get(p.id);
+    if (b && b.tot > Date.now()) return { tabellen: b.tabellen };
+    const tabellen = await mijnData(d, p.email);
+    bewaard.set(p.id, { tot: Date.now() + 60_000, tabellen });
+    return { tabellen };
+  });
 
   app.post("/api/query", { bodyLimit: MAX_SQL * 4 }, async (req) => {
     vereis(req, "dataproducten.view");
