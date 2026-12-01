@@ -8,7 +8,7 @@
  * eerste regel die past, telt).
  */
 import type { Diensten } from "./app.js";
-import { RegelSchrijver, bouwRegels } from "./trinoregels.js";
+import { RegelSchrijver, bouwRegels, type Parameter } from "./trinoregels.js";
 
 export interface MijnTabel {
   catalog: string;
@@ -16,6 +16,8 @@ export interface MijnTabel {
   tabel: string;
   volledig: string;
   kolommen: { naam: string; type: string; gemaskeerd: boolean }[];
+  /** Voor het opvragen, uit dbt (DF-ADR-026). */
+  parameters: Parameter[];
 }
 
 interface Regel {
@@ -52,7 +54,10 @@ export async function mijnData(d: Diensten, email: string): Promise<MijnTabel[]>
     for (const [schema, tabel, kolom, type] of u.rijen as string[][]) {
       const volledig = `${catalog}.${schema}.${tabel}`;
       let t = uit.get(volledig);
-      if (!t) uit.set(volledig, t = { catalog, schema, tabel, volledig, kolommen: [] });
+      if (!t) {
+        const def = tabellen?.get(catalog === "dwh" ? `dwh/${schema}/${tabel}` : `${schema}/${tabel}`);
+        uit.set(volledig, t = { catalog, schema, tabel, volledig, kolommen: [], parameters: def?.parameters ?? [] });
+      }
       const m = maskers(regels, email, catalog, schema, tabel);
       t.kolommen.push({ naam: kolom, type, gemaskeerd: m?.has(kolom.toLowerCase()) ?? false });
     }

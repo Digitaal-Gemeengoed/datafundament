@@ -28,7 +28,10 @@ export function trinoTabel(dataproduct: string): { catalog: string; schema: stri
 export const DIENSTGEBRUIKERS = ["openmetadata"];
 const LABELS = new Set(["persoonsgegeven", "bijzonder"]);
 
-export interface Tabel { catalog: string; schema: string; table: string; gevoelig: string[] }
+export interface Parameter {
+  naam: string; kolom: string; type: string; verplicht?: boolean; vergelijking?: string; keuzes?: string[]; omschrijving?: string;
+}
+export interface Tabel { catalog: string; schema: string; table: string; gevoelig: string[]; parameters?: Parameter[] }
 
 /** Per dataproduct (zoals in het portaal: dataproduct/x, dwh/dataproduct/x) de gevoelige kolommen. */
 export function uitManifest(manifest: { nodes?: Record<string, any> }): Map<string, Tabel> {
@@ -46,7 +49,12 @@ export function uitManifest(manifest: { nodes?: Record<string, any> }): Map<stri
       .filter((k) => LABELS.has(k.meta?.privacy ?? k.config?.meta?.privacy))
       .map((k) => String(k.name).toLowerCase())
       .sort();
-    uit.set(sleutel, { ...t, gevoelig });
+    // Parameters voor het opvragen (DF-ADR-026), uit meta.parameters van het model.
+    const meta = { ...(n.meta ?? {}), ...(n.config?.meta ?? {}) };
+    const parameters = Array.isArray(meta.parameters)
+      ? (meta.parameters as Parameter[]).filter((p) => p && typeof p.naam === "string" && typeof p.kolom === "string")
+      : [];
+    uit.set(sleutel, { ...t, gevoelig, ...(parameters.length ? { parameters } : {}) });
   }
   return uit;
 }
