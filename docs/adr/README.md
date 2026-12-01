@@ -39,3 +39,5 @@ Een besluit wordt niet herschreven. Verandert het, dan komt er een nieuw ADR, en
 | [018](DF-ADR-018-poort-voor-dagster-en-catalogus.md) | Een poort via Keycloak voor Dagster en de catalogus | aanvaard |
 | [019](DF-ADR-019-lakekeeper-via-keycloak-met-openfga.md) | Lakekeeper via Keycloak, met rechten in OpenFGA | aanvaard |
 | [020](DF-ADR-020-groepstoegang-en-rechten-in-lakekeeper.md) | Toegang tot data voor een groep, en rechten in Lakekeeper uit het portaal | aanvaard |
+| [021](DF-ADR-021-datamodel-in-het-portaal.md) | Het datamodel in het portaal | aanvaard |
+| [022](DF-ADR-022-meldingen-zonder-eigen-stack.md) | Meldingen vanuit het portaal, zonder eigen monitoringstack | aanvaard |

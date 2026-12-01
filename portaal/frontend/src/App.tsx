@@ -14,6 +14,7 @@ import { Dataproducten } from "./paginas/Dataproducten";
 import { Toegang } from "./paginas/Toegang";
 import { Verwijderen } from "./paginas/Verwijderen";
 import { Datavragen } from "./paginas/Datavragen";
+import { Datamodel } from "./paginas/Datamodel";
 import { initialen } from "./paginas/gedeeld";
 
 /** Eenvoudige router op de History-API. */
@@ -85,6 +86,7 @@ export function App() {
   else if (pad === "/dataproducten" && r.has("dataproducten.view")) inhoud = <Dataproducten ik={ik} />;
   else if (pad === "/toegang" && (r.has("toegang.aanvragen") || r.has("toegang.beoordelen"))) inhoud = <Toegang ik={ik} />;
   else if (pad === "/datavragen" && r.has("datavragen.view")) inhoud = <Datavragen />;
+  else if (pad === "/datamodel" && r.has("dataproducten.view")) inhoud = <Datamodel />;
   else if (pad === "/verwijderen" && (r.has("verwijderen.aanvragen") || r.has("verwijderen.beoordelen"))) inhoud = <Verwijderen ik={ik} />;
   else if (pad === "/profiel") inhoud = <Profiel ik={ik} opnieuw={laad} />;
   else inhoud = <Alert type="warning"><Paragraph>{t("geenRecht")}</Paragraph></Alert>;
@@ -131,6 +133,7 @@ export function App() {
                 <ul>
                   {r.has("platform.view") && <li><L naar="/platform">{t("platform")}</L></li>}
                   {r.has("dataproducten.view") && <li><L naar="/dataproducten">{t("dataproducten")}</L></li>}
+                  {r.has("dataproducten.view") && <li><L naar="/datamodel">{t("datamodel")}</L></li>}
                   {(r.has("toegang.aanvragen") || r.has("toegang.beoordelen")) && <li><L naar="/toegang">{t("toegangData")}</L></li>}
                   {(r.has("verwijderen.aanvragen") || r.has("verwijderen.beoordelen")) && <li><L naar="/verwijderen">{t("verwijderverzoeken")}</L></li>}
                   {r.has("datavragen.view") && <li><L naar="/datavragen">{t("datavragen")}</L></li>}

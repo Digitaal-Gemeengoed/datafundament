@@ -127,6 +127,42 @@ export class LakekeeperRechten {
     return n;
   }
 
+  private async cat<T>(pad: string): Promise<T> {
+    const r = await this.doeFetch(`${this.inst.url}/catalog/v1${pad}`, {
+      headers: { authorization: `Bearer ${await this.haalToken()}` }, signal: AbortSignal.timeout(15_000),
+    });
+    if (r.status === 401) this.token = null;
+    if (!r.ok) throw new Error(`Lakekeeper GET ${pad}: ${r.status}`);
+    return (await r.json()) as T;
+  }
+
+  private async pagina<T>(pad: string, veld: string): Promise<T[]> {
+    const uit: T[] = [];
+    let volgende: string | undefined;
+    do {
+      const j = await this.cat<Record<string, unknown>>(`${pad}${volgende ? `?pageToken=${encodeURIComponent(volgende)}` : ""}`);
+      uit.push(...((j[veld] as T[]) ?? []));
+      volgende = (j["next-page-token"] as string | undefined) || undefined;
+    } while (volgende);
+    return uit;
+  }
+
+  private async prefix(warehouse: string): Promise<string> {
+    const c = await this.cat<{ overrides?: { prefix?: string }; defaults?: { prefix?: string } }>(`/config?warehouse=${encodeURIComponent(warehouse)}`);
+    return c.overrides?.prefix ?? c.defaults?.prefix ?? "";
+  }
+
+  private async lijst(warehouse: string): Promise<{ prefix: string; per: Map<string, string[]> }> {
+    const prefix = await this.prefix(warehouse);
+    const per = new Map<string, string[]>();
+    for (const ns of await this.pagina<string[]>(`/${prefix}/namespaces`, "namespaces")) {
+      const naam = ns.join(".");
+      const ids = await this.pagina<{ name: string }>(`/${prefix}/namespaces/${encodeURIComponent(naam)}/tables`, "identifiers");
+      per.set(naam, ids.map((i) => i.name));
+    }
+    return { prefix, per };
+  }
+
   /**
    * Hoeveel tabellen er per namespace (laag) echt in Lakekeeper staan, voor het
    * platformscherm: Dagster kent ook tabellen die (nog) niet geladen zijn.
@@ -134,32 +170,27 @@ export class LakekeeperRechten {
    */
   async tabellen(warehouse = "datafundament"): Promise<Map<string, number>> {
     if (this.telling && this.telling.tot > Date.now()) return this.telling.per;
-    const cat = async <T>(pad: string): Promise<T> => {
-      const r = await this.doeFetch(`${this.inst.url}/catalog/v1${pad}`, {
-        headers: { authorization: `Bearer ${await this.haalToken()}` }, signal: AbortSignal.timeout(10_000),
-      });
-      if (r.status === 401) this.token = null;
-      if (!r.ok) throw new Error(`Lakekeeper GET ${pad}: ${r.status}`);
-      return (await r.json()) as T;
-    };
-    const config = await cat<{ overrides?: { prefix?: string }; defaults?: { prefix?: string } }>(`/config?warehouse=${encodeURIComponent(warehouse)}`);
-    const prefix = config.overrides?.prefix ?? config.defaults?.prefix ?? "";
-    const pagina = async <T>(pad: string, veld: string): Promise<T[]> => {
-      const uit: T[] = [];
-      let volgende: string | undefined;
-      do {
-        const j = await cat<Record<string, unknown>>(`${pad}${volgende ? `?pageToken=${encodeURIComponent(volgende)}` : ""}`);
-        uit.push(...((j[veld] as T[]) ?? []));
-        volgende = (j["next-page-token"] as string | undefined) || undefined;
-      } while (volgende);
-      return uit;
-    };
-    const per = new Map<string, number>();
-    for (const ns of await pagina<string[]>(`/${prefix}/namespaces`, "namespaces")) {
-      const naam = ns.join(".");
-      per.set(naam, (await pagina<unknown>(`/${prefix}/namespaces/${encodeURIComponent(naam)}/tables`, "identifiers")).length);
+    const { per } = await this.lijst(warehouse);
+    const telling = new Map([...per].map(([ns, t]) => [ns, t.length]));
+    this.telling = { tot: Date.now() + 60_000, per: telling };
+    return telling;
+  }
+
+  /** De kolommen van elke tabel in de gekozen lagen, uit het huidige schema in Iceberg. */
+  async kolommen(kies: (laag: string) => boolean, warehouse = "datafundament"): Promise<Map<string, Map<string, { naam: string; type: string; verplicht: boolean }[]>>> {
+    const { prefix, per } = await this.lijst(warehouse);
+    const uit = new Map<string, Map<string, { naam: string; type: string; verplicht: boolean }[]>>();
+    for (const [ns, tabellen] of per) {
+      if (!kies(ns)) continue;
+      const m = new Map<string, { naam: string; type: string; verplicht: boolean }[]>();
+      for (const t of tabellen) {
+        const j = await this.cat<{ metadata: { "current-schema-id": number; schemas: { "schema-id": number; fields: { name: string; type: unknown; required: boolean }[] }[] } }>(
+          `/${prefix}/namespaces/${encodeURIComponent(ns)}/tables/${encodeURIComponent(t)}?snapshots=refs`);
+        const sch = j.metadata.schemas.find((x) => x["schema-id"] === j.metadata["current-schema-id"]) ?? j.metadata.schemas.at(-1);
+        m.set(t, (sch?.fields ?? []).map((f) => ({ naam: f.name, type: typeof f.type === "string" ? f.type : (f.type as { type?: string }).type ?? "struct", verplicht: f.required })));
+      }
+      uit.set(ns, m);
     }
-    this.telling = { tot: Date.now() + 60_000, per };
-    return per;
+    return uit;
   }
 }

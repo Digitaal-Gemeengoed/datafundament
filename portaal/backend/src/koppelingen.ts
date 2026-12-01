@@ -14,6 +14,8 @@ export interface Run {
   status: string;
   startTime: number | null;
   endTime: number | null;
+  /** Wanneer de run is aangemaakt (in de rij gezet), in seconden. */
+  creationTime?: number | null;
 }
 
 export interface Asset {
@@ -93,7 +95,7 @@ export class Koppelingen {
 
   async runs(limit = 25): Promise<Run[]> {
     const d = await this.dagster<{ runsOrError: { results?: Run[] } }>(
-      `query ($limit: Int) { runsOrError(limit: $limit) { ... on Runs { results { runId jobName status startTime endTime } } } }`,
+      `query ($limit: Int) { runsOrError(limit: $limit) { ... on Runs { results { runId jobName status startTime endTime creationTime } } } }`,
       { limit },
     );
     return d.runsOrError.results ?? [];
