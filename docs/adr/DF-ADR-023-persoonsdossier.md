@@ -1,6 +1,6 @@
 # DF-ADR-023 — Een persoonsdossier als dataproduct, zonder sociaal domein
 
-- **Status:** voorgesteld
+- **Status:** voorgesteld. Voor nu in het platform als demonstratie; het besluit voor productie volgt (1 december 2026).
 - **Datum:** 1 december 2026
 - **Besloten door:** Erik Hoekstra, op voorstel van Claude
 

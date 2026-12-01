@@ -12,6 +12,7 @@ import { RegelSchrijver } from "./trinoregels.js";
 import { PoortSchrijver } from "./poort.js";
 import { LakekeeperRechten } from "./lakekeeper.js";
 import { Bewaker } from "./bewaker.js";
+import { TrinoQuery } from "./trinoquery.js";
 import { platformStand } from "./routes/platform.js";
 
 const config = leesConfig();
@@ -25,6 +26,7 @@ const lakekeeper = config.lakekeeperRechten
       async (email) => (await d.keycloak?.inlogaccount(email))?.id ?? null)
   : null;
 d.catalogus = lakekeeper;
+d.query = config.trinoQuery ? new TrinoQuery(config.trinoQuery) : null;
 const regels = config.trinoRegels ? new RegelSchrijver(pool, config.trinoRegels.pad, config.trinoRegels.manifest, d.nu) : null;
 
 // Elke 30 seconden: geplande statuswijzigingen, en pogingen ouder dan een dag weg.

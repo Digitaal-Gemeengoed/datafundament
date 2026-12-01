@@ -343,6 +343,10 @@ services:
       DBT_MANIFEST: /var/lib/dbt/laatste/manifest.json
       OPENMETADATA_URL: http://openmetadata:8585
       TRINO_URL: http://trino:8080
+      # Queries uit het portaal (DF-ADR-024): als dienstgebruiker portaal, namens wie is
+      # ingelogd. Via het openbare adres, zoals OpenMetadata: een wachtwoord vraagt HTTPS.
+      TRINO_PUBLIEK: https://trino.${DOMEIN:?}
+      TRINO_PORTAAL_WACHTWOORD: ${TRINO_PORTAAL_WACHTWOORD:-}
       GARAGE_URL: http://garage:3903
       # Uitnodigingen en meldingen. Zonder SMTP_HOST schrijft het portaal alleen in
       # zijn log dat er een e-mail niet is verstuurd.

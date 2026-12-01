@@ -13,6 +13,7 @@
  *   - verder niemand iets. Ook zonder manifest van dbt: dan is niet bekend welke
  *     kolommen gevoelig zijn, en geldt alleen een toekenning met persoonsgegevens.
  */
+import { DIENSTGEBRUIKER } from "./trinoquery.js";
 import { readFile, rename, writeFile } from "node:fs/promises";
 import type pg from "pg";
 
@@ -52,6 +53,13 @@ export function uitManifest(manifest: { nodes?: Record<string, any> }): Map<stri
 
 const regex = (s: string) => s.replace(/[.^$*+?()[\]{}|\\]/g, "\\$&");
 const wie = (namen: string[]) => `^(${namen.map(regex).join("|")})$`;
+/**
+ * Voor new_user in een impersonation-regel. Trino gebruikt die waarde eerst als
+ * vervangtekst (Java replaceAll: $1 verwijst naar original_user) en pas daarna als
+ * patroon, met een volledige match. Dus: geen ^ en $ (een $ zonder getal geeft
+ * "Illegal group reference"), en elke backslash en $ ontsnapt, anders verdwijnt of breekt hij.
+ */
+const wieAlsVervanging = (namen: string[]) => `(${namen.map(regex).join("|")})`.replace(/\\/g, "\\\\").replace(/\$/g, "\\$");
 
 export async function bouwRegels(pool: pg.Pool, nu: Date, tabellen: Map<string, Tabel> | null): Promise<object> {
   const lezers = (await pool.query(
@@ -86,6 +94,11 @@ export async function bouwRegels(pool: pg.Pool, nu: Date, tabellen: Map<string, 
   }
   tables.push({ privileges: [] });
 
+  // Het portaal mag queries uitvoeren namens actieve accounts (DF-ADR-024), niet
+  // namens het hoofdaccount of een dienst. Niemand anders mag namens een ander.
+  const namens = (await pool.query(
+    `SELECT email FROM accounts WHERE status = 'actief' AND NOT hoofdaccount ORDER BY 1`)).rows.map((r) => r.email as string);
+
   return {
     catalogs: [
       { catalog: "(lakehouse|dwh|system)", allow: "read-only" },
@@ -94,6 +107,9 @@ export async function bouwRegels(pool: pg.Pool, nu: Date, tabellen: Map<string, 
     schemas: [{ owner: false }],
     tables,
     queries: [{ allow: ["execute"] }],
+    impersonation: namens.length
+      ? [{ original_user: regex(DIENSTGEBRUIKER), new_user: wieAlsVervanging(namens), allow: true }]
+      : [],
   };
 }
 

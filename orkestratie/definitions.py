@@ -37,6 +37,7 @@ from dagster import (
 from dagster_dbt import DagsterDbtTranslator, DbtCliResource, DbtProject, dbt_assets
 
 from beheer import onderhoud
+from orkestratie import beschrijving
 from orkestratie import metadata as om
 from orkestratie.verwijderen import verwijderen
 from ingestie import bronnen, pdok
@@ -174,17 +175,22 @@ def periodiek(naam, job_def, cron):
     return _schema
 keten_job = define_asset_job("keten", selection=AssetSelection.all() - AssetSelection.groups("bron"))
 
+SCHEMAS = [
+    # Snel: wijzigingen in de bronnen komen binnen enkele minuten in de ruwe laag.
+    ("ingestie_elke_5_minuten", ingestie_job, "*/5 * * * *", "Alle bronnen naar de ruwe lagen."),
+    # 's Nachts: oude snapshots opruimen.
+    ("onderhoud_elke_nacht", onderhoud_lakehouse, "37 3 * * *", "Oude snapshots opruimen (een week bewaard)."),
+    # De hele keten, tot en met de dataproducten.
+    ("keten_elk_kwartier", keten_job, "2,17,32,47 * * * *", "Geodata, de uniforme laag en de dataproducten (dbt), met de kwaliteitsregels."),
+]
+
 defs = Definitions(
     assets=bron_specs() + LADERS + [adres_locatie, cbs_buurten, dbt_modellen],
     jobs=[ingestie_job, keten_job, onderhoud_lakehouse, verwijderen, om.metadata],
     sensors=[om.sensor(keten_job)],
     resources={"dbt": DbtCliResource(project_dir=DBT)},
-    schedules=[
-        # Snel: wijzigingen in de bronnen komen binnen enkele minuten in de ruwe laag.
-        periodiek("ingestie_elke_5_minuten", ingestie_job, "*/5 * * * *"),
-        # 's Nachts: oude snapshots opruimen.
-        periodiek("onderhoud_elke_nacht", onderhoud_lakehouse, "37 3 * * *"),
-        # De hele keten, tot en met de dataproducten.
-        periodiek("keten_elk_kwartier", keten_job, "2,17,32,47 * * * *"),
-    ],
+    schedules=[periodiek(naam, job_def, cron) for naam, job_def, cron, _ in SCHEMAS],
 )
+
+# Voor het portaal (pagina Datamodel → Herkomst): hoe de ingestie werkt, uit deze code.
+beschrijving.schrijf([{"naam": n, "job": j.name, "cron": c, "uitleg": u} for n, j, c, u in SCHEMAS])

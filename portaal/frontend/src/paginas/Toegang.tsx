@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import {
   Checkbox, FormField, FormLabel, Heading1, Heading2, Paragraph, PrimaryActionButton, SecondaryActionButton, Select, SelectOption, StatusBadge,
   Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow, Textarea, Textbox,
@@ -6,6 +6,8 @@ import {
 import { api, type Ik } from "../api";
 import { t, tijd } from "../i18n";
 import { foutTekst, MeldingVak, useLaden, type Melding } from "./gedeeld";
+import { eersteQuery, mijnData, trinoNaam, type MijnTabel } from "./MijnData";
+import { L } from "../App";
 
 interface Aanvraag {
   id: string; dataproduct: string; doel: string; grondslag: string; gewenst_tot: string | null; status: string;
@@ -51,6 +53,7 @@ export function Toegang({ ik }: { ik: Ik }) {
                   {a.status === "toegekend" && <div className="ab-klein">{t(a.met_persoonsgegevens ? "metPersoonsgegevensKort" : "gemaskeerdKort")}</div>}
                   {a.beoordelaar && <div className="ab-klein">{a.beoordelaar}</div>}
                   {a.toelichting && <div className="ab-klein">{a.toelichting}</div>}
+                  {a.status === "toegekend" && <Opvragen dataproduct={a.dataproduct} />}
                 </TableCell>
                 <TableCell><Acties a={a} beoordelaar={beoordelaar} klaar={(x) => { zetM(x); lijst.herlaad(); }} /></TableCell>
               </TableRow>
@@ -166,5 +169,34 @@ function Regels() {
       {!regels && <SecondaryActionButton onClick={async () => zet(JSON.stringify(await api("GET", "/api/toegang/regels"), null, 2))}>{t("regelsTrino")}</SecondaryActionButton>}
       {regels && <pre className="ab-mono ab-kaart">{regels}</pre>}
     </section>
+  );
+}
+
+/** Zo vraag je het op: de naam in Trino, de kolommen (wat gemaskeerd is) en een eerste query. */
+function Opvragen({ dataproduct }: { dataproduct: string }) {
+  const [open, zetOpen] = useState(false);
+  const [tabel, zetTabel] = useState<MijnTabel | null | undefined>(undefined);
+  const volledig = trinoNaam(dataproduct);
+  useEffect(() => {
+    if (!open || tabel !== undefined) return;
+    mijnData().then((l) => zetTabel(l.find((x) => x.volledig === volledig) ?? null), () => zetTabel(null));
+  }, [open, tabel, volledig]);
+  const sql = eersteQuery(tabel ?? null, volledig);
+  return (
+    <details className="ab-opvragen" onToggle={(e) => zetOpen((e.target as HTMLDetailsElement).open)}>
+      <summary>{t("zoOpvragen")}</summary>
+      <div className="ab-klein">{t("inTrino")}: <span className="ab-mono">{volledig}</span></div>
+      {tabel === undefined && open && <div className="ab-klein">{t("laden")}</div>}
+      {tabel === null && <div className="ab-klein">{t("nogNietZichtbaar")}</div>}
+      {tabel && (
+        <ul className="ab-klein ab-opvragen-kolommen">
+          {tabel.kolommen.map((k) => (
+            <li key={k.naam}><span className="ab-mono">{k.naam}</span> <span className="ab-grijs">{k.type}</span>{k.gemaskeerd && <> · <strong>{t("gemaskeerd")}</strong></>}</li>
+          ))}
+        </ul>
+      )}
+      <pre className="ab-mono ab-klein ab-sql">{sql}</pre>
+      <L naar={`/query?sql=${encodeURIComponent(sql)}`}>{t("openenInQuery")}</L>
+    </details>
   );
 }

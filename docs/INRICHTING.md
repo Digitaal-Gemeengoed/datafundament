@@ -255,6 +255,7 @@ Trino vraagt daarna geen wachtwoord van Caddy meer. Je logt in via Keycloak:
 
 - **web-UI:** `https://trino.datafundament.haarlem.dev/ui/`
 - **DBeaver of JDBC:** `jdbc:trino://trino.datafundament.haarlem.dev:443?SSL=true&externalAuthentication=true`. Bij het verbinden opent de browser.
+- **In het portaal:** Data → Query (DF-ADR-024). Op jouw naam en met jouw rechten, hoogstens 1000 rijen.
 
 Wie wat mag, regel je in het portaal:
 
