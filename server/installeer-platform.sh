@@ -26,7 +26,7 @@ umask 077; touch "$ENV"; umask 022; chmod 600 "$ENV"
 vul_aan DOMEIN datafundament.haarlem.dev
 for n in DB_WACHTWOORD LK_DB_WACHTWOORD DAGSTER_DB_WACHTWOORD DWH_SCHRIJVER_WACHTWOORD DWH_LEZER_WACHTWOORD \
          KC_DB_WACHTWOORD KC_BEHEERDER_WACHTWOORD PORTAAL_DB_WACHTWOORD PORTAAL_APP_WACHTWOORD KLUIS_DB_WACHTWOORD \
-         OM_DB_WACHTWOORD TRINO_OM_WACHTWOORD OPENFGA_DB_WACHTWOORD; do
+         OM_DB_WACHTWOORD TRINO_OM_WACHTWOORD TRINO_PORTAAL_WACHTWOORD OPENFGA_DB_WACHTWOORD; do
   vul_aan "$n" "$(geheim 24)"
 done
 vul_aan LK_SLEUTEL "$(geheim 32)"
@@ -96,17 +96,21 @@ install -d -m 755 -o 1000 -g 1000 "$DF_REPO/compose/poort"
 [ -f "$DF_REPO/compose/poort/toegestaan.txt" ] || install -m 644 -o 1000 -g 1000 /dev/null "$DF_REPO/compose/poort/toegestaan.txt"
 
 # Trino (DF-ADR-017): de regels schrijft het portaal (uid 1000, net als Trino); tot
-# dan mag niemand iets. Het wachtwoord van de dienstgebruiker openmetadata (bcrypt).
+# dan mag niemand iets. De wachtwoorden van de dienstgebruikers (bcrypt): openmetadata,
+# en portaal, dat queries uitvoert namens wie is ingelogd (DF-ADR-024).
 TR="$DF_REPO/compose/trino"
 install -d -m 755 -o 1000 -g 1000 "$TR/regels" "$TR/wachtwoorden"
 [ -f "$TR/regels/rules.json" ] || printf '{"catalogs": [{"allow": "none"}], "tables": [{"privileges": []}]}\n' > "$TR/regels/rules.json"
 chown 1000:1000 "$TR/regels/rules.json"
-if [ ! -s "$TR/wachtwoorden/wachtwoorden.db" ]; then
-  docker run --rm httpd:2.4-alpine htpasswd -nbBC 10 openmetadata "$(waarde TRINO_OM_WACHTWOORD)" \
-    | sed '/^$/d' > "$TR/wachtwoorden/wachtwoorden.db"
-  chown 1000:1000 "$TR/wachtwoorden/wachtwoorden.db"; chmod 400 "$TR/wachtwoorden/wachtwoorden.db"
-  ok "Wachtwoord voor de dienstgebruiker openmetadata in Trino"
-fi
+WW="$TR/wachtwoorden/wachtwoorden.db"
+for d in openmetadata:TRINO_OM_WACHTWOORD portaal:TRINO_PORTAAL_WACHTWOORD; do
+  naam=${d%%:*}
+  if ! grep -q "^$naam:" "$WW" 2>/dev/null; then
+    docker run --rm httpd:2.4-alpine htpasswd -nbBC 10 "$naam" "$(waarde "${d#*:}")" | sed '/^$/d' >> "$WW"
+    ok "Wachtwoord voor de dienstgebruiker $naam in Trino"
+  fi
+done
+chown 1000:1000 "$WW"; chmod 400 "$WW"
 
 # OpenSearch (de zoekindex van OpenMetadata) vraagt meer geheugenkaarten.
 if [ "$(sysctl -n vm.max_map_count)" -lt 262144 ]; then

@@ -701,3 +701,11 @@ a.ab-getalkaart:hover { border-color: var(--ab-blauw); box-shadow: 0 4px 12px rg
 .dm-details { border: 1px solid var(--ab-rand); border-radius: var(--ab-hoek); background: var(--ab-kaart); margin: 6px 0; padding: 6px 12px; }
 .dm-details summary { cursor: pointer; padding: 4px 0; }
 .dm-details[open] summary { margin-bottom: 6px; }
+
+/* Query (DF-ADR-024) */
+.ab-q-voorbeelden { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 12px; }
+.ab-q-sql { width: 100%; min-height: 10em; resize: vertical; white-space: pre; word-break: normal; }
+.ab-q-knoppen { display: flex; gap: 12px; align-items: center; margin: 8px 0 16px; }
+.ab-q-uitkomst { max-height: 60vh; overflow: auto; }
+.ab-q-uitkomst td { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ab-q-leeg { color: #8a8a8a; }
