@@ -53,6 +53,13 @@ export function uitManifest(manifest: { nodes?: Record<string, any> }): Map<stri
 
 const regex = (s: string) => s.replace(/[.^$*+?()[\]{}|\\]/g, "\\$&");
 const wie = (namen: string[]) => `^(${namen.map(regex).join("|")})$`;
+/**
+ * Voor new_user in een impersonation-regel. Trino gebruikt die waarde eerst als
+ * vervangtekst (Java replaceAll: $1 verwijst naar original_user) en pas daarna als
+ * patroon, met een volledige match. Dus: geen ^ en $ (een $ zonder getal geeft
+ * "Illegal group reference"), en elke backslash en $ ontsnapt, anders verdwijnt of breekt hij.
+ */
+const wieAlsVervanging = (namen: string[]) => `(${namen.map(regex).join("|")})`.replace(/\\/g, "\\\\").replace(/\$/g, "\\$");
 
 export async function bouwRegels(pool: pg.Pool, nu: Date, tabellen: Map<string, Tabel> | null): Promise<object> {
   const lezers = (await pool.query(
@@ -101,7 +108,7 @@ export async function bouwRegels(pool: pg.Pool, nu: Date, tabellen: Map<string, 
     tables,
     queries: [{ allow: ["execute"] }],
     impersonation: namens.length
-      ? [{ original_user: regex(DIENSTGEBRUIKER), new_user: wie(namens), allow: true }]
+      ? [{ original_user: regex(DIENSTGEBRUIKER), new_user: wieAlsVervanging(namens), allow: true }]
       : [],
   };
 }
