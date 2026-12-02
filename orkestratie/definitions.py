@@ -14,6 +14,7 @@ Elke asset is een tabel; de lineage loopt van bron tot dataproduct.
 from pathlib import Path
 
 from dagster import (
+    multiprocess_executor,
     AssetExecutionContext,
     AssetKey,
     AssetSelection,
@@ -70,11 +71,15 @@ def ingestie(bron, laag, omschrijving):
     @multi_asset(name=f"laad_{laag}", specs=specs, can_subset=False)
     def _laad(context: AssetExecutionContext):
         rijen, verslag = bronnen.laad(bron, laag)
+        # Een tabel die leeg is in de bron, maakt dlt niet aan. Dat is geen ontbrekende
+        # tabel: het portaal telt hem dan niet mee (meta leeg_in_bron).
+        leeg = bronnen.lege_tabellen(bron)
         context.log.info(f"{laag}: {sum(rijen.values())} rijen geladen; CDC: {verslag}")
         if verslag.get("toast"):
             context.log.warning(f"{verslag['toast']} ongewijzigde TOAST-waarden niet meegekomen (zie ingestie/cdc.py)")
         for t in bronnen.alle_tabellen(bron):
             yield MaterializeResult(asset_key=[laag, t], metadata={"rijen_geladen": rijen.get(t, 0), "cdc": verslag["slot"],
+                                                                   "leeg_in_bron": t in leeg,
                                                                    **({"verwijderd": verslag["verwijderd"]} if "verwijderd" in verslag else {})})
 
     return _laad
@@ -184,7 +189,13 @@ SCHEMAS = [
     ("keten_elk_kwartier", keten_job, "2,17,32,47 * * * *", "Geodata, de uniforme laag en de dataproducten (dbt), met de kwaliteitsregels."),
 ]
 
+# Hoogstens vier stappen tegelijk per run. Elke stap is een eigen proces met eigen
+# verbindingen (opslag van Dagster, de kluis, de bron); met alle stappen tegelijk
+# raakte de database vol.
+STAPPEN_TEGELIJK = multiprocess_executor.configured({"max_concurrent": 4})
+
 defs = Definitions(
+    executor=STAPPEN_TEGELIJK,
     assets=bron_specs() + LADERS + [adres_locatie, cbs_buurten, dbt_modellen],
     jobs=[ingestie_job, keten_job, onderhoud_lakehouse, verwijderen, om.metadata],
     sensors=[om.sensor(keten_job)],
