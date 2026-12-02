@@ -136,6 +136,10 @@ services:
       DAGSTER_DB_WACHTWOORD: ${DAGSTER_DB_WACHTWOORD}
       DWH_SCHRIJVER_WACHTWOORD: ${DWH_SCHRIJVER_WACHTWOORD}
       DWH_LEZER_WACHTWOORD: ${DWH_LEZER_WACHTWOORD:?}
+    # Veel diensten delen deze database (Keycloak, OpenMetadata, OpenFGA, Lakekeeper,
+    # Dagster, het portaal, de kluis). Met de standaard 100 verbindingen liep een
+    # ingestie vast op "remaining connection slots are reserved".
+    command: ["postgres", "-c", "max_connections=300"]
     volumes:
       - dbdata:/var/lib/postgresql/data
       # Als los bestand, zodat het init-script van PostGIS zelf blijft draaien.

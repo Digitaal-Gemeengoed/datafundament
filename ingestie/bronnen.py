@@ -180,6 +180,25 @@ def laad(bron, laag, kluis=None):
     return rijen, verslag
 
 
+def lege_tabellen(bron):
+    """De tabellen die in de bron (een database) geen enkele rij hebben. Leeg voor API en bestand."""
+    if BRONNEN[bron].get("soort", "database") != "database":
+        return set()
+    import psycopg2  # pylint: disable=import-outside-toplevel
+    from psycopg2 import sql  # pylint: disable=import-outside-toplevel
+    con = psycopg2.connect(bron_dsn())
+    try:
+        with con.cursor() as cur:
+            leeg = set()
+            for t in alle_tabellen(bron):
+                cur.execute(sql.SQL("SELECT NOT EXISTS (SELECT 1 FROM {}.{})").format(sql.Identifier(bron), sql.Identifier(t)))
+                if cur.fetchone()[0]:
+                    leeg.add(t)
+            return leeg
+    finally:
+        con.close()
+
+
 def laad_incrementeel(bron, laag, kluis=None, alleen_vervangen=False):
     """Incrementeel op gewijzigd_op (of uit de API of het bestand). Rijen per tabel."""
     pijp = pijplijn(bron, laag)

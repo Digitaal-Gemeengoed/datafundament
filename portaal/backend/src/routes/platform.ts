@@ -33,7 +33,8 @@ export async function platformStand(d: Diensten) {
   for (const a of assets ?? []) {
     if (!a.groep.startsWith("ruw_")) continue;
     const b = bronnen.get(a.groep) ?? { laag: a.groep, laatst: null, tabellen: 0 };
-    b.tabellen += 1;
+    // Een tabel die leeg is in de bron, maakt dlt niet aan: niet meetellen als ontbrekend.
+    if (!a.leegInBron) b.tabellen += 1;
     if (a.laatst && (b.laatst === null || a.laatst > b.laatst)) b.laatst = a.laatst;
     bronnen.set(a.groep, b);
   }

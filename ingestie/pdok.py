@@ -58,10 +58,22 @@ def nieuwe_adressen():
     return list(uniek.items())
 
 
+def _sessie():
+    """Een sessie die het bij een haperende verbinding of een 429/5xx van PDOK of CBS
+    een paar keer opnieuw probeert, met oplopende wachttijd (1, 2, 4, 8, 16 s)."""
+    from requests.adapters import HTTPAdapter  # pylint: disable=import-outside-toplevel
+    from urllib3.util.retry import Retry  # pylint: disable=import-outside-toplevel
+    opnieuw = Retry(total=5, connect=5, read=5, status=5, backoff_factor=1,
+                    status_forcelist=(429, 500, 502, 503, 504), allowed_methods=("GET",))
+    s = requests.Session()
+    s.mount("https://", HTTPAdapter(max_retries=opnieuw))
+    return s
+
+
 @dlt.resource(name="adres_locatie", primary_key="sleutel",
               write_disposition={"disposition": "merge", "strategy": "upsert"})
 def adres_locatie():
-    sessie = requests.Session()
+    sessie = _sessie()
     for k, r in nieuwe_adressen():
         q = f"postcode:{r['postcode']} AND huisnummer:{r['huisnummer']}"
         if r["huisletter"]:
@@ -88,7 +100,7 @@ def gemeenten_van_adressen():
 
 @dlt.resource(name="cbs_buurten", primary_key="buurtcode", write_disposition="replace")
 def cbs_buurten():
-    sessie = requests.Session()
+    sessie = _sessie()
     for gemeente in gemeenten_van_adressen():
         url = CBS_BUURTEN
         params = {"f": "json", "gemeentecode": f"GM{gemeente}", "limit": 1000, "crs": RD}

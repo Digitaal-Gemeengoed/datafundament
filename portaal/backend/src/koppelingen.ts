@@ -27,6 +27,8 @@ export interface Asset {
   laatst: number | null;
   laatsteRun: string | null;
   bovenstrooms: string[];
+  /** De laatste lading meldde: deze tabel is leeg in de bron (dus ook niet in de catalogus). */
+  leegInBron?: boolean;
 }
 
 /**
@@ -110,14 +112,14 @@ export class Koppelingen {
       kinds: string[];
       owners: { email?: string; team?: string }[];
       dependencyKeys: { path: string[] }[];
-      assetMaterializations: { timestamp: string; runId: string }[];
+      assetMaterializations: { timestamp: string; runId: string; metadataEntries?: { label: string; boolValue?: boolean }[] }[];
     };
     const d = await this.dagster<{ assetNodes: Ruw[] }>(
       `query { assetNodes {
          assetKey { path } groupName description kinds
          owners { ... on UserAssetOwner { email } ... on TeamAssetOwner { team } }
          dependencyKeys { path }
-         assetMaterializations(limit: 1) { timestamp runId }
+         assetMaterializations(limit: 1) { timestamp runId metadataEntries { label ... on BoolMetadataEntry { boolValue } } }
        } }`,
     );
     return d.assetNodes.map((a) => ({
@@ -129,6 +131,8 @@ export class Koppelingen {
       laatst: a.assetMaterializations[0] ? Number(a.assetMaterializations[0].timestamp) : null,
       laatsteRun: a.assetMaterializations[0]?.runId ?? null,
       bovenstrooms: a.dependencyKeys.map((k) => k.path.join("/")),
+      // Leeg in de bron: dlt maakt de tabel dan niet aan (orkestratie/definitions.py).
+      leegInBron: (a.assetMaterializations[0]?.metadataEntries ?? []).some((m) => m.label === "leeg_in_bron" && m.boolValue === true),
     })).sort((x, y) => x.sleutel.localeCompare(y.sleutel));
   }
 

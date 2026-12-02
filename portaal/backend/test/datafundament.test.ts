@@ -38,12 +38,13 @@ const nepFetch: typeof fetch = async (invoer, init) => {
     const { query, variables } = JSON.parse(String(init?.body));
     if (query.includes("runsOrError")) return json({ data: { runsOrError: { results: [{ runId: "r1", jobName: "ingestie", status: "SUCCESS", startTime: 1, endTime: 2 }] } } });
     if (query.includes("assetNodes")) {
-      const a = (path: string[], groupName: string, t: number | null) => ({
+      const a = (path: string[], groupName: string, t: number | null, leeg = false) => ({
         assetKey: { path }, groupName, description: `${path.join("/")}`, kinds: ["iceberg"], owners: [{ team: "data" }], dependencyKeys: [],
-        assetMaterializations: t ? [{ timestamp: String(t), runId: "r1" }] : [],
+        assetMaterializations: t ? [{ timestamp: String(t), runId: "r1", metadataEntries: [{ label: "rijen_geladen" }, { label: "leeg_in_bron", boolValue: leeg }] }] : [],
       });
       return json({ data: { assetNodes: [
         a(["ruw_brp", "persoon"], "ruw_brp", klok.getTime() - 5 * 60_000),
+        a(["ruw_brp", "diversen"], "ruw_brp", klok.getTime() - 5 * 60_000, true), // leeg in de bron
         a(["ruw_belastingen", "aanslag"], "ruw_belastingen", klok.getTime() - 3 * 3600_000),
         a(["ruw_mor", "melding"], "ruw_mor", klok.getTime() - 45 * 60_000),
         a(["ruw_zaken", "zaken"], "ruw_zaken", null),
@@ -125,12 +126,18 @@ test("platformstatus: onderdelen, runs en versheid per bron; alleen met platform
   app.diensten.catalogus = null;
   assert.deepEqual(k.versheid.map((v: { laag: string; stand: string; in_lakekeeper: number }) => `${v.laag}:${v.stand}:${v.in_lakekeeper}`),
     ["ruw_belastingen:vers:1", "ruw_brp:onvolledig:0", "ruw_mor:onvolledig:0", "ruw_zaken:nooit:0"]);
+  // Een tabel die leeg is in de bron, staat niet in de catalogus en telt niet mee.
+  app.diensten.catalogus = { tabellen: async () => new Map([["ruw_belastingen", 1], ["ruw_brp", 1], ["ruw_mor", 1]]) };
+  const l = (await vraag(app, await sessie(id.eng), "GET", "/api/platform")).json();
+  app.diensten.catalogus = null;
+  assert.deepEqual(l.versheid.slice(0, 2).map((v: { laag: string; stand: string; tabellen: number }) => `${v.laag}:${v.stand}:${v.tabellen}`),
+    ["ruw_belastingen:vers:1", "ruw_brp:vers:1"]);
 });
 
 test("dataproducten: alles uit Dagster, per laag", async () => {
   const j = (await vraag(app, await sessie(id.eng), "GET", "/api/dataproducten")).json();
   assert.deepEqual(j.map((a: { sleutel: string; laag: string }) => `${a.laag}:${a.sleutel}`), [
-    "dataproduct:dataproduct/testpersonen_per_buurt", "ruw:ruw_belastingen/aanslag", "ruw:ruw_brp/persoon", "ruw:ruw_mor/melding", "ruw:ruw_zaken/zaken",
+    "dataproduct:dataproduct/testpersonen_per_buurt", "ruw:ruw_belastingen/aanslag", "ruw:ruw_brp/diversen", "ruw:ruw_brp/persoon", "ruw:ruw_mor/melding", "ruw:ruw_zaken/zaken",
   ]);
 });
 
