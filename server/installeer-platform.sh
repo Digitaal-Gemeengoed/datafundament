@@ -61,6 +61,18 @@ if ! grep -q '^ZAKEN_API_GEHEIM=' "$ENV"; then
   done
   vul_aan ZAKEN_API_GEHEIM "$W"
 fi
+# De pagina Simulatie in het portaal (DF-ADR-031). Leeg laten mag: dan blijft de pagina leeg.
+if ! grep -q '^SIM_WACHTWOORD=' "$ENV"; then
+  W=""
+  if [ -t 0 ]; then
+    while :; do
+      read -r -s -p "  Wachtwoord voor de stand van de simulatie (op dfw: sudo ./bron.sh sim-wachtwoord; Enter = overslaan): " W; echo
+      [ -z "$W" ] || [[ "$W" =~ ^[0-9a-f]{16,}$ ]] && break
+      waarschuw "Dat lijkt niet op het wachtwoord (alleen 0-9 en a-f)."
+    done
+  fi
+  echo "SIM_WACHTWOORD=$W" >> "$ENV"
+fi
 # De kluis (DF-ADR-015): tokens voor OpenBao op dfw, alleen om een HMAC te laten berekenen.
 for wie in INGESTIE PORTAAL; do
   if ! grep -q "^KLUIS_BAO_TOKEN_$wie=" "$ENV"; then

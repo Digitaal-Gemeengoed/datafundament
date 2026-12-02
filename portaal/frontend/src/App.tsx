@@ -19,6 +19,7 @@ import { Query } from "./paginas/Query";
 import { Bronbestanden } from "./paginas/Bronbestanden";
 import { Ontwikkelen } from "./paginas/Ontwikkelen";
 import { Werkplaatsen } from "./paginas/Werkplaatsen";
+import { Simulatie } from "./paginas/Simulatie";
 import { initialen } from "./paginas/gedeeld";
 
 /** Eenvoudige router op de History-API. */
@@ -87,6 +88,7 @@ export function App() {
   else if (pad === "/audit" && r.has("audit.view")) inhoud = <Audit />;
   else if (pad === "/instellingen" && (r.has("settings.view") || r.has("settings.manage"))) inhoud = <Instellingen ik={ik} />;
   else if (pad === "/platform" && r.has("platform.view")) inhoud = <Platform />;
+  else if (pad === "/simulatie" && r.has("platform.view")) inhoud = <Simulatie />;
   else if (pad === "/dataproducten" && r.has("dataproducten.view")) inhoud = <Dataproducten ik={ik} />;
   else if (pad === "/toegang" && (r.has("toegang.aanvragen") || r.has("toegang.beoordelen"))) inhoud = <Toegang ik={ik} />;
   else if (pad === "/datavragen" && r.has("datavragen.view")) inhoud = <Datavragen />;
@@ -140,6 +142,7 @@ export function App() {
                 <span className="ab-nav-kop">{t("navData")}</span>
                 <ul>
                   {r.has("platform.view") && <li><L naar="/platform">{t("platform")}</L></li>}
+                  {r.has("platform.view") && <li><L naar="/simulatie">{t("simulatie")}</L></li>}
                   {r.has("dataproducten.view") && <li><L naar="/dataproducten">{t("dataproducten")}</L></li>}
                   {r.has("dataproducten.view") && <li><L naar="/datamodel">{t("datamodel")}</L></li>}
                   {r.has("dataproducten.view") && !ik.nood && <li><L naar="/query">{t("query")}</L></li>}

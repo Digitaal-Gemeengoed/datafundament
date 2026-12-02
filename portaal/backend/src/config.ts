@@ -70,6 +70,8 @@ export interface Config {
   ingestieBeschrijving: string;
   /** De landingsbucket in Garage voor bronbestanden (DF-ADR-027); null als de sleutel ontbreekt. */
   landing: { url: string; sleutel: string; geheim: string } | null;
+  /** De stand van de simulatie op dfw (DF-ADR-031); null zonder wachtwoord. */
+  simulatie: { url: string } | null;
   /** Queries uit het portaal (DF-ADR-024); null als TRINO_PORTAAL_WACHTWOORD niet is gezet. */
   trinoQuery: { url: string; wachtwoord: string } | null;
   /** Waar het portaal de lijst schrijft van wie door de poort mag (DF-ADR-018); null: geen lijst. */
@@ -138,6 +140,9 @@ export function leesConfig(env: NodeJS.ProcessEnv = process.env): Config {
     },
     dbtManifest: env.DBT_MANIFEST ?? "/var/lib/dbt/laatste/manifest.json",
     ingestieBeschrijving: env.INGESTIE_BESCHRIJVING ?? "/var/lib/dbt/ingestie.json",
+    simulatie: env.SIM_WACHTWOORD
+      ? { url: `postgres://portaal_sim:${encodeURIComponent(env.SIM_WACHTWOORD)}@${env.SIM_HOST ?? "10.67.0.2"}:5432/bron` }
+      : null,
     landing: env.GARAGE_PORTAAL_SLEUTEL && env.GARAGE_PORTAAL_GEHEIM
       ? { url: (env.GARAGE_S3 ?? "http://garage:3900").replace(/\/$/, ""), sleutel: env.GARAGE_PORTAAL_SLEUTEL, geheim: env.GARAGE_PORTAAL_GEHEIM }
       : null,

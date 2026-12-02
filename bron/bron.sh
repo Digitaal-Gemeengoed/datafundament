@@ -20,6 +20,7 @@
 #   sudo ./bron.sh kluis-ontzegel     OpenBao ontzegelen, na elke herstart
 #   sudo ./bron.sh kluis-status       is de kluis ingericht en ontzegeld?
 #   sudo ./bron.sh dlt-wachtwoord     het wachtwoord van dlt_lezer, voor dfc
+#   sudo ./bron.sh sim-wachtwoord     het wachtwoord waarmee het portaal de stand van de simulatie leest
 #   sudo ./bron.sh publicaties        de publicaties voor CDC bijwerken (na een schemawijziging)
 #   sudo ./bron.sh status             aantallen, laatste wijzigingen, replicatie
 #   sudo ./bron.sh psql               SQL-prompt in de bron
@@ -44,6 +45,13 @@ maak_env() {
   vul_aan ZAKEN_API_DB_WACHTWOORD "$(openssl rand -hex 24)"
   vul_aan ZAKEN_API_GEHEIM "$(openssl rand -hex 32)"
   vul_aan WG_ADRES 10.67.0.2
+  vul_aan SIM_WACHTWOORD "$(openssl rand -hex 24)"
+}
+
+# Het portaal op dfc mag de stand van de simulatie lezen, en verder niets (DF-ADR-031).
+sim_toegang() {
+  docker compose exec -T db psql -q -v ON_ERROR_STOP=1 -v ww="$(waarde SIM_WACHTWOORD)" -U bron -d bron \
+    < sql/04-simulatie-stand.sql >/dev/null
 }
 
 waarde() { grep -m1 "^$1=" .env | cut -d= -f2-; }
@@ -72,6 +80,7 @@ start() {
   else
     ok "De Zaken-API start na: sudo ./bron.sh synthetisch"
   fi
+  sim_toegang && ok "Het portaal kan de stand van de simulatie lezen" || true
   docker compose up -d kluis >/dev/null
   case "$(kluis_stand)" in
     ok) ok "De kluis (OpenBao) is ontzegeld" ;;
@@ -203,6 +212,7 @@ case "${1:-help}" in
     [ -n "$(waarde LANDING_SLEUTEL)" ] || echo "  Let op: nog geen landingssleutel; de export werkt pas na: sudo ./bron.sh landing-sleutel"
     docker compose --profile werk build -q werkbank
     timers
+    maak_env; sim_toegang || true
     systemctl enable --now df-simulatie.timer df-export-belastingen.timer >/dev/null
     ok "De klok loopt elk uur (3 over), de export draait elke nacht om 02:15"
     systemctl list-timers 'df-*' --no-pager ;;
@@ -227,6 +237,7 @@ case "${1:-help}" in
     ok "De kluis is ontzegeld" ;;
   kluis-status) echo "  kluis: $(kluis_stand)" ;;
   dlt-wachtwoord) waarde DLT_WACHTWOORD ;;
+  sim-wachtwoord) maak_env; waarde SIM_WACHTWOORD ;;
   psql) docker compose exec db psql -U bron bron ;;
   opnieuw)
     read -r -p "Alles in de bron wordt gewist, ook het replicatieslot. Doorgaan? [ja/nee] " a

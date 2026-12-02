@@ -61,6 +61,8 @@ export interface Diensten {
   query?: { voerUit(email: string, sql: string, maxRijen?: number): Promise<import("./trinoquery.js").Uitkomst> } | null;
   /** De landingsbucket in Garage, voor bronbestanden (DF-ADR-027); null als dat niet is ingesteld. */
   landing?: import("./s3.js").S3 | null;
+  /** De stand van de simulatie in de bron (DF-ADR-031); null als dat niet is ingesteld. */
+  simulatie?: { stand(): Promise<import("./simulatie.js").SimStand> } | null;
 }
 
 export type DienstenInvoer = Omit<Diensten, "sleutels" | "nu" | "mailer" | "oidc" | "koppelingen" | "keycloak"> & Partial<Pick<Diensten, "nu" | "mailer" | "oidc" | "koppelingen" | "keycloak">>;
