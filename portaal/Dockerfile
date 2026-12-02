@@ -18,6 +18,7 @@ COPY --from=bouw /bron/node_modules ./node_modules
 COPY --from=bouw /bron/backend/package.json ./backend/package.json
 COPY --from=bouw /bron/backend/dist ./backend/dist
 COPY --from=bouw /bron/backend/migraties ./backend/migraties
+COPY --from=bouw /bron/backend/handleidingen ./backend/handleidingen
 COPY --from=bouw /bron/frontend/dist ./frontend/dist
 USER node
 EXPOSE 4300

@@ -7,6 +7,7 @@ import { api } from "../api";
 import { t } from "../i18n";
 import { foutTekst, MeldingVak, relatief, useLaden, type Melding } from "./gedeeld";
 import { ToestandLabel, useVerversen, type Toestand } from "./Werkplaatsen";
+import { NaarHandleiding } from "./Handleiding";
 
 interface PR { nummer: number; titel: string; door: string; url: string; concept: boolean; bijgewerkt: string; controle: "goed" | "fout" | "bezig" | null }
 interface Stand { werkplaatsUrl: string | null; werkplek: { toestand: Toestand; activiteit: string | null } | null; inactiefNaMin?: number; repo: { soort: string; naam: string; url: string; tak: string } | null; kanVoorstellen: boolean; prs: PR[]; main: PR["controle"]; fout: string | null }
@@ -34,6 +35,7 @@ export function Ontwikkelen() {
     <>
       <Heading1>{t("ontwikkelen")}</Heading1>
       <Paragraph className="ab-klein">{t("owUitleg")}</Paragraph>
+      <div className="hd-knoppen"><NaarHandleiding naam="werkplaats" /></div>
       {s.fout && <Alert type="error"><Paragraph>{s.fout}</Paragraph></Alert>}
       {s.data && (
         <>
