@@ -17,3 +17,4 @@ transformatie/dbt_packages/
 portaal/node_modules/
 portaal/*/node_modules/
 portaal/*/dist/
+transformatie/ci/lakehouse.duckdb

@@ -1,7 +1,8 @@
 # DuckDB rekent in het geheugen van de werk-container; de data staat in Iceberg
 # (Lakekeeper op Garage) en in PostGIS. Geheimen komen uit de omgeving.
 datafundament:
-  target: platform
+  # Op het platform 'platform'; in de devcontainer en de Werkplaats 'lokaal' (DF-ADR-028).
+  target: "{{ env_var('DBT_TARGET', 'platform') }}"
   outputs:
     platform:
       type: duckdb
@@ -36,3 +37,29 @@ datafundament:
         - path: "host=db dbname=dwh user=dwh_schrijver password={{ env_var('DWH_SCHRIJVER_WACHTWOORD', '') }}"
           alias: dwh
           type: postgres
+
+    # Voor de controle bij een pull request en lokaal in de devcontainer (DF-ADR-028):
+    # geen platform, maar testdata in een DuckDB-bestand als "lakehouse"
+    # (ci/testdata.py) en, als die er is, een PostGIS als "dwh".
+    ci:
+      type: duckdb
+      path: ":memory:"
+      threads: 1
+      extensions: [spatial, postgres]
+      attach:
+        - path: "{{ env_var('DBT_CI_LAKEHOUSE', 'ci/lakehouse.duckdb') }}"
+          alias: lakehouse
+        - path: "host={{ env_var('DBT_CI_PG_HOST', 'localhost') }} port={{ env_var('DBT_CI_PG_POORT', '5432') }} dbname=dwh user={{ env_var('DBT_CI_PG_GEBRUIKER', 'postgres') }} password={{ env_var('DBT_CI_PG_WACHTWOORD', 'postgres') }}"
+          alias: dwh
+          type: postgres
+
+    # In de devcontainer en de Werkplaats: dezelfde testdata, zonder PostGIS. De
+    # modellen in dwh sla je over: dbt build --exclude config.database:dwh (zie ontwikkel.sh).
+    lokaal:
+      type: duckdb
+      path: ":memory:"
+      threads: 1
+      extensions: [spatial]
+      attach:
+        - path: "{{ env_var('DBT_CI_LAKEHOUSE', 'ci/lakehouse.duckdb') }}"
+          alias: lakehouse

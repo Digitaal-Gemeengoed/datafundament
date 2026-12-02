@@ -1,0 +1,29 @@
+{
+  // De ontwikkelomgeving van het Datafundament (DF-ADR-028). Op testdata; zie ontwikkel.sh.
+  "name": "Datafundament",
+  "build": { "dockerfile": "Dockerfile", "context": ".." },
+  "remoteUser": "ontwikkelaar",
+  "containerEnv": {
+    "DBT_TARGET": "lokaal",
+    "DBT_PROFILES_DIR": "${containerWorkspaceFolder}/transformatie"
+  },
+  "postCreateCommand": "./ontwikkel.sh testdata && cd transformatie && dbt parse",
+  "forwardPorts": [3000],
+  "portsAttributes": { "3000": { "label": "Dagster (lokaal)" } },
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-python.python",
+        "innoverio.vscode-dbt-power-user",
+        "redhat.vscode-yaml"
+      ],
+      "settings": {
+        "python.defaultInterpreterPath": "/usr/local/bin/python",
+        "python.testing.pytestEnabled": true,
+        "python.testing.pytestArgs": ["tests"],
+        "files.associations": { "*.sql": "jinja-sql" },
+        "dbt.dbtPythonPathOverride": "/usr/local/bin/python"
+      }
+    }
+  }
+}

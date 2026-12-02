@@ -1,0 +1,2 @@
+# Alleen voor ontwikkelen en de controle bij een pull request (niet in het werk-image).
+pytest==8.4.2
