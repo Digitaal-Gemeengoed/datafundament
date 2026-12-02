@@ -270,13 +270,16 @@ Onder Toegang → Regels voor Trino zie je wat Trino nu krijgt.
 
 ## 11. Ontwikkelen en de Werkplaats
 
-Zie DF-ADR-028. Wie scripts of dataproducten bouwt, krijgt het recht **ontwikkelen** via een groep (Groepen in het portaal; superadmin telt niet mee). Daarna, op de server:
+Zie DF-ADR-028 en DF-ADR-029. Wie scripts of dataproducten bouwt, krijgt het recht **ontwikkelen** via een groep (Groepen in het portaal; superadmin telt niet mee). De werkplek zelf maak je in het portaal onder **Werkplaatsen** (recht *Werkplaatsen beheren*). Daar zie je ook welke werkplekken actief zijn, welke al 20 minuten stil liggen, en hoeveel geheugen ze gebruiken.
 
-```
-sudo ./server/werkplaats.sh
-```
+De DNS-naam `werkplaats` moet naar de server wijzen, net als de andere namen. Het installatiescript zet de beheerdienst `df-werkplaats` aan; die voert uit wat het portaal vraagt. Controleren: `sudo systemctl status df-werkplaats.timer`, logboek: `sudo journalctl -u df-werkplaats`.
 
-Dat maakt per persoon een werkplek op `https://werkplaats.<domein>`. Draai het opnieuw als er iemand bij komt of af gaat. De DNS-naam `werkplaats` moet naar de server wijzen, net als de andere namen.
+In `compose/.env`, optioneel:
+
+- `WERKPLEKKEN_MAX=4`: hoeveel werkplekken er tegelijk aan mogen staan (elk tot 3 GB geheugen);
+- `WERKPLAATS_INACTIEF_MIN=20`: na hoeveel minuten zonder verbinding een werkplek "inactief" heet.
+
+Na een nieuwe versie van het image (map `werkplaats/`): `sudo ./server/werkplaats.sh`.
 
 Optioneel, om vanuit het portaal pull requests te maken: een fine-grained token in GitHub met alleen deze repo en de rechten *Contents* en *Pull requests* (lezen en schrijven). Zet hem in `compose/.env` als `GITHUB_PORTAAL_TOKEN=...` en herstart het portaal.
 

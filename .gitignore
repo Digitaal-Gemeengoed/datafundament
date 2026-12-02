@@ -22,4 +22,5 @@ transformatie/ci/lakehouse.duckdb
 compose/compose.override.yml
 compose/caddy/extra/
 compose/poort/werkplaats.txt
-compose/poort/werkplekken.txt
+compose/poort/werkplekken-gewenst.txt
+compose/poort/werkplekken-stand.json

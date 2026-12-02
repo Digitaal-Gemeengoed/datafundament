@@ -1,0 +1,11 @@
+# Zodra het portaal iets wijzigt aan de werkplekken of aan wie het recht heeft.
+[Unit]
+Description=Datafundament: wijzigingen aan de werkplekken volgen
+
+[Path]
+PathChanged=@DF_REPO@/compose/poort/werkplekken-gewenst.txt
+PathChanged=@DF_REPO@/compose/poort/werkplaats.txt
+Unit=df-werkplaats.service
+
+[Install]
+WantedBy=multi-user.target

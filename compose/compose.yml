@@ -370,6 +370,8 @@ services:
       # De Werkplaats (DF-ADR-028): wie een werkplek krijgt, en welke er al zijn.
       WERKPLAATS_PAD: /var/lib/poort/werkplaats.txt
       WERKPLAATS_URL: https://werkplaats.${DOMEIN:?}
+      # Na hoeveel minuten zonder verbinding een werkplek "inactief" heet (DF-ADR-029).
+      WERKPLAATS_INACTIEF_MIN: ${WERKPLAATS_INACTIEF_MIN:-20}
       # Optioneel: een token (fine-grained, alleen deze repo: contents en pull requests
       # schrijven) voor 'Nieuw dataproduct' als pull request. Zonder token toont het
       # portaal de bestanden om zelf in te zetten.

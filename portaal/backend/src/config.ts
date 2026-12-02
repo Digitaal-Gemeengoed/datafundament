@@ -75,7 +75,7 @@ export interface Config {
   /** Waar het portaal de lijst schrijft van wie door de poort mag (DF-ADR-018); null: geen lijst. */
   poortPad: string | null;
   /** De Werkplaats (DF-ADR-028): lijst voor de poort, de werkplekken die er zijn, het adres, en GitHub. */
-  werkplaats: { lijstPad: string; werkplekkenPad: string; url: string } | null;
+  werkplaats: { lijstPad: string; gewenstPad: string; standPad: string; url: string; inactiefNaMin: number } | null;
   github: { repo: string; token: string | null };
   /**
    * Het token waarmee Trino zijn gebeurtenissen aflevert op de interne poort
@@ -149,8 +149,10 @@ export function leesConfig(env: NodeJS.ProcessEnv = process.env): Config {
       : null,
     poortPad: env.POORT_PAD ?? null,
     werkplaats: env.WERKPLAATS_PAD
-      ? { lijstPad: env.WERKPLAATS_PAD, werkplekkenPad: env.WERKPLEKKEN_PAD ?? env.WERKPLAATS_PAD.replace(/werkplaats\.txt$/, "werkplekken.txt"),
-          url: env.WERKPLAATS_URL ?? "" }
+      ? { lijstPad: env.WERKPLAATS_PAD,
+          gewenstPad: env.WERKPLEKKEN_GEWENST_PAD ?? env.WERKPLAATS_PAD.replace(/[^/]*$/, "werkplekken-gewenst.txt"),
+          standPad: env.WERKPLEKKEN_STAND_PAD ?? env.WERKPLAATS_PAD.replace(/[^/]*$/, "werkplekken-stand.json"),
+          url: env.WERKPLAATS_URL ?? "", inactiefNaMin: Number(env.WERKPLAATS_INACTIEF_MIN ?? 20) }
       : null,
     github: { repo: env.GITHUB_REPO ?? "Digitaal-Gemeengoed/datafundament", token: env.GITHUB_PORTAAL_TOKEN || null },
     datavragen: env.DATAVRAGEN_TOKEN

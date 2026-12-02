@@ -18,6 +18,7 @@ import { Datamodel } from "./paginas/Datamodel";
 import { Query } from "./paginas/Query";
 import { Bronbestanden } from "./paginas/Bronbestanden";
 import { Ontwikkelen } from "./paginas/Ontwikkelen";
+import { Werkplaatsen } from "./paginas/Werkplaatsen";
 import { initialen } from "./paginas/gedeeld";
 
 /** Eenvoudige router op de History-API. */
@@ -91,6 +92,7 @@ export function App() {
   else if (pad === "/datavragen" && r.has("datavragen.view")) inhoud = <Datavragen />;
   else if (pad === "/datamodel" && r.has("dataproducten.view")) inhoud = <Datamodel />;
   else if (pad === "/ontwikkelen" && r.has("ontwikkelen")) inhoud = <Ontwikkelen />;
+  else if (pad === "/werkplaatsen" && r.has("werkplaatsen.beheren")) inhoud = <Werkplaatsen />;
   else if (pad === "/bronbestanden" && (r.has("bronnen.uploaden") || r.has("bronnen.beheren"))) inhoud = <Bronbestanden />;
   else if (pad === "/query" && r.has("dataproducten.view") && !ik.nood) inhoud = <Query />;
   else if (pad === "/verwijderen" && (r.has("verwijderen.aanvragen") || r.has("verwijderen.beoordelen"))) inhoud = <Verwijderen ik={ik} />;
@@ -143,6 +145,7 @@ export function App() {
                   {r.has("dataproducten.view") && !ik.nood && <li><L naar="/query">{t("query")}</L></li>}
                   {(r.has("bronnen.uploaden") || r.has("bronnen.beheren")) && <li><L naar="/bronbestanden">{t("bronbestanden")}</L></li>}
                   {r.has("ontwikkelen") && <li><L naar="/ontwikkelen">{t("ontwikkelen")}</L></li>}
+                  {r.has("werkplaatsen.beheren") && <li><L naar="/werkplaatsen">{t("werkplaatsen")}</L></li>}
                   {(r.has("toegang.aanvragen") || r.has("toegang.beoordelen")) && <li><L naar="/toegang">{t("toegangData")}</L></li>}
                   {(r.has("verwijderen.aanvragen") || r.has("verwijderen.beoordelen")) && <li><L naar="/verwijderen">{t("verwijderverzoeken")}</L></li>}
                   {r.has("datavragen.view") && <li><L naar="/datavragen">{t("datavragen")}</L></li>}
