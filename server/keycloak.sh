@@ -170,7 +170,7 @@ else
 fi
 
 # --- Client voor de poort (oauth2-proxy voor Dagster en de catalogus) -----------------------
-POORT_URIS="[\"https://dagster.$DOMEIN/oauth2/callback\",\"https://catalogus.$DOMEIN/oauth2/callback\"]"
+POORT_URIS="[\"https://dagster.$DOMEIN/oauth2/callback\",\"https://catalogus.$DOMEIN/oauth2/callback\",\"https://werkplaats.$DOMEIN/oauth2/callback\"]"
 PID="$(kc get clients -r $R -q clientId=df-poort --fields id 2>/dev/null | jq -r '.[0].id // empty')"
 if [ -z "$PID" ]; then
   kc create clients -r $R \

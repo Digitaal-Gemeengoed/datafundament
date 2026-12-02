@@ -22,6 +22,7 @@ const oidc = config.oidc ? new Oidc(config.oidc, `${config.herkomst}/api/auth/te
 const app = await bouwApp({ config, pool, oidc, mailer: maakMailer(config, (s) => console.log(s)) }, routes);
 const d = app.diensten;
 const poort = config.poortPad ? new PoortSchrijver(pool, config.poortPad) : null;
+const werkplaats = config.werkplaats ? new PoortSchrijver(pool, config.werkplaats.lijstPad, "ontwikkelen", false) : null;
 const lakekeeper = config.lakekeeperRechten
   ? new LakekeeperRechten(pool, { url: config.koppelingen.lakekeeper, ...config.lakekeeperRechten },
       async (email) => (await d.keycloak?.inlogaccount(email))?.id ?? null)
@@ -39,6 +40,7 @@ const taken = async () => {
     await dagelijks(d);
     if (regels && await regels.schrijf()) app.log.info("regels voor Trino bijgewerkt");
     if (poort && await poort.schrijf()) app.log.info("lijst voor de poort bijgewerkt");
+    if (werkplaats && await werkplaats.schrijf()) app.log.info("lijst voor de Werkplaats bijgewerkt");
     if (lakekeeper) {
       const n = await lakekeeper.bijwerken().catch((e) => { app.log.warn({ fout: (e as Error).message }, "rechten in Lakekeeper bijwerken mislukt"); return 0; });
       if (n) app.log.info({ wijzigingen: n }, "rechten in Lakekeeper bijgewerkt");

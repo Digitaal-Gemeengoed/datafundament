@@ -46,3 +46,4 @@ Een besluit wordt niet herschreven. Verandert het, dan komt er een nieuw ADR, en
 | [025](DF-ADR-025-herkomst-in-het-portaal.md) | De herkomst van de data in het portaal | aanvaard |
 | [026](DF-ADR-026-parameters-en-grafiek.md) | Parameters en een grafiek bij een query | aanvaard |
 | [027](DF-ADR-027-bronbestanden-uploaden.md) | Bronbestanden uploaden via het portaal | aanvaard |
+| [028](DF-ADR-028-ontwikkelen-testen-uitrollen.md) | Ontwikkelen, testen en uitrollen | aanvaard |

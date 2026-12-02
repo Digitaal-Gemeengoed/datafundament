@@ -18,3 +18,8 @@ portaal/node_modules/
 portaal/*/node_modules/
 portaal/*/dist/
 transformatie/ci/lakehouse.duckdb
+# De Werkplaats: gemaakt door server/werkplaats.sh (DF-ADR-028)
+compose/compose.override.yml
+compose/caddy/extra/
+compose/poort/werkplaats.txt
+compose/poort/werkplekken.txt

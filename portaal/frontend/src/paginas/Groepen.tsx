@@ -9,7 +9,7 @@ import { foutTekst, MeldingVak, RedenVeld, useLaden, type Melding } from "./gede
 
 const RECHTEN = [
   "accounts.view", "accounts.manage", "groups.view", "groups.manage", "audit.view", "settings.view", "settings.manage",
-  "platform.view", "dataproducten.view", "toegang.aanvragen", "toegang.beoordelen", "verwijderen.aanvragen", "verwijderen.beoordelen", "datavragen.view", "lagen.lezen", "platform.bedienen", "platform.meldingen", "bronnen.beheren", "bronnen.uploaden",
+  "platform.view", "dataproducten.view", "toegang.aanvragen", "toegang.beoordelen", "verwijderen.aanvragen", "verwijderen.beoordelen", "datavragen.view", "lagen.lezen", "platform.bedienen", "platform.meldingen", "bronnen.beheren", "bronnen.uploaden", "ontwikkelen",
 ];
 const WAT: Record<string, string> = { view: "rechtBekijken", manage: "rechtBeheren", aanvragen: "rechtAanvragen", beoordelen: "rechtBeoordelen", lezen: "rechtLezen", bedienen: "rechtBedienen", meldingen: "rechtMeldingen", uploaden: "rechtUploaden", beheren: "rechtBeheren" };
 

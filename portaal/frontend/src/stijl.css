@@ -813,3 +813,14 @@ a.ab-getalkaart:hover { border-color: var(--ab-blauw); box-shadow: 0 4px 12px rg
 .bb-icoon-map { background: #e9b949; box-shadow: inset 0 3px 0 #d39e2a; }
 .bb-icoon-bestand { width: 10px; height: 13px; background: #fff; border: 1px solid var(--ab-rand-sterk); border-radius: 1px; }
 .bb-verkenner { margin-top: 6px; }
+
+/* Ontwikkelen (DF-ADR-028) */
+.ow-kaarten { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin: 8px 0 20px; }
+.ow-kaart { border: 1px solid var(--ab-rand); border-radius: var(--ab-hoek-groot); background: var(--ab-kaart); padding: 12px 18px 16px; }
+.ow-knop { display: inline-block; text-decoration: none; margin: 4px 0 8px; }
+.ow-goed { background: #e7f6ec; color: #15803d; }
+.ow-fout { background: #fdecec; color: #b91c1c; }
+.ow-bezig { background: #fff6e0; color: #a16207; }
+.ow-assistent { margin-bottom: 20px; }
+.ow-kolom { display: inline-flex; gap: 6px; align-items: center; }
+.ow-bestanden { margin-top: 12px; }

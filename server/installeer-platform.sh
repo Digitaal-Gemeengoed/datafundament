@@ -94,6 +94,9 @@ chown -R 65532:65532 "$OMS"; chmod 700 "$OMS"; chmod 400 "$OMS"/*.der
 # De poort (DF-ADR-018): de lijst schrijft het portaal (uid 1000); tot dan mag niemand.
 install -d -m 755 -o 1000 -g 1000 "$DF_REPO/compose/poort"
 [ -f "$DF_REPO/compose/poort/toegestaan.txt" ] || install -m 644 -o 1000 -g 1000 /dev/null "$DF_REPO/compose/poort/toegestaan.txt"
+# De Werkplaats (DF-ADR-028): de lijst schrijft het portaal; het blok voor Caddy en de
+# werkplekken maakt server/werkplaats.sh. Hier alleen de bestanden, zodat Caddy start.
+"$DF_REPO/server/werkplaats.sh" --alleen-bestanden
 
 # Trino (DF-ADR-017): de regels schrijft het portaal (uid 1000, net als Trino); tot
 # dan mag niemand iets. De wachtwoorden van de dienstgebruikers (bcrypt): openmetadata,
@@ -276,7 +279,9 @@ fi
 # OpenMetadata, Trino en de poort raadplegen Keycloak (en Trino ook Lakekeeper) bij het starten.
 wacht_op_keycloak
 runs_afmelden
-docker compose restart trino openmetadata poort werk dagster-daemon dagster-webserver >/dev/null
+docker compose restart trino openmetadata poort poort-werkplaats werk dagster-daemon dagster-webserver >/dev/null
+# De werkplekken van wie het recht 'ontwikkelen' heeft (DF-ADR-028).
+"$DF_REPO/server/werkplaats.sh"
 ok "Alles draait. Caddy haalt bij de eerste aanvraag per naam een certificaat op."
 
 D="$(waarde DOMEIN)"
@@ -288,6 +293,7 @@ cat <<EOF
   Dagster:      https://dagster.$D/
   Lakekeeper:   https://catalogus.$D/ui/
   Trino:        https://trino.$D/ui/   (inloggen via Keycloak)
+  Werkplaats:   https://werkplaats.$D/   (VS Code in de browser; recht 'ontwikkelen', daarna: sudo ./server/werkplaats.sh)
                 JDBC: jdbc:trino://trino.$D:443?SSL=true&externalAuthentication=true
 
   Alles logt in via Keycloak. Dagster en de catalogus alleen met het recht

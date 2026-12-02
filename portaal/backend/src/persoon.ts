@@ -18,6 +18,8 @@ export const RECHTEN = [
   "platform.meldingen",
   // Bronbestanden (migratie 009): bronnen beschrijven, en bestanden uploaden.
   "bronnen.beheren", "bronnen.uploaden",
+  // Ontwikkelen (migratie 010): een werkplek in de Werkplaats, dataproducten voorstellen.
+  "ontwikkelen",
 ] as const;
 export type Recht = (typeof RECHTEN)[number];
 
