@@ -13,6 +13,7 @@ import { PoortSchrijver } from "./poort.js";
 import { LakekeeperRechten } from "./lakekeeper.js";
 import { Bewaker } from "./bewaker.js";
 import { TrinoQuery } from "./trinoquery.js";
+import { S3 } from "./s3.js";
 import { platformStand } from "./routes/platform.js";
 
 const config = leesConfig();
@@ -27,6 +28,7 @@ const lakekeeper = config.lakekeeperRechten
   : null;
 d.catalogus = lakekeeper;
 d.query = config.trinoQuery ? new TrinoQuery(config.trinoQuery) : null;
+d.landing = config.landing ? new S3(config.landing) : null;
 const regels = config.trinoRegels ? new RegelSchrijver(pool, config.trinoRegels.pad, config.trinoRegels.manifest, d.nu) : null;
 
 // Elke 30 seconden: geplande statuswijzigingen, en pogingen ouder dan een dag weg.

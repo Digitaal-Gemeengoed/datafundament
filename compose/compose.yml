@@ -265,7 +265,9 @@ services:
     image: datafundament-werk
     pull_policy: build
     restart: unless-stopped
-    command: ["dagster", "api", "grpc", "-h", "0.0.0.0", "-p", "4000", "-m", "orkestratie.definitions"]
+    # code-server (niet api grpc): dan kan het portaal de definities opnieuw laten
+    # laden als er een bestandsbron bij komt (DF-ADR-027).
+    command: ["dagster", "code-server", "start", "-h", "0.0.0.0", "-p", "4000", "-m", "orkestratie.definitions"]
     environment: *werk-omgeving
     volumes: *werk-volumes
     depends_on:
@@ -352,6 +354,10 @@ services:
       TRINO_PUBLIEK: https://trino.${DOMEIN:?}
       TRINO_PORTAAL_WACHTWOORD: ${TRINO_PORTAAL_WACHTWOORD:-}
       GARAGE_URL: http://garage:3903
+      # Bronbestanden uploaden naar de landingsbucket (DF-ADR-027).
+      GARAGE_S3: http://garage:3900
+      GARAGE_PORTAAL_SLEUTEL: ${GARAGE_PORTAAL_SLEUTEL:-}
+      GARAGE_PORTAAL_GEHEIM: ${GARAGE_PORTAAL_GEHEIM:-}
       # Uitnodigingen en meldingen. Zonder SMTP_HOST schrijft het portaal alleen in
       # zijn log dat er een e-mail niet is verstuurd.
       SMTP_HOST: ${SMTP_HOST:-}

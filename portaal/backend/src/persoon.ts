@@ -16,11 +16,13 @@ export const RECHTEN = [
   "platform.bedienen",
   // Meldingen over het platform per mail ontvangen (migratie 008).
   "platform.meldingen",
+  // Bronbestanden (migratie 009): bronnen beschrijven, en bestanden uploaden.
+  "bronnen.beheren", "bronnen.uploaden",
 ] as const;
 export type Recht = (typeof RECHTEN)[number];
 
 /** Rechten die alleen doorgeeft wie ze zelf heeft. */
-export const GEVOELIG: Recht[] = ["accounts.view", "accounts.manage", "groups.view", "groups.manage", "audit.view", "toegang.beoordelen", "verwijderen.aanvragen", "verwijderen.beoordelen", "datavragen.view", "lagen.lezen", "platform.bedienen"];
+export const GEVOELIG: Recht[] = ["accounts.view", "accounts.manage", "groups.view", "groups.manage", "audit.view", "toegang.beoordelen", "verwijderen.aanvragen", "verwijderen.beoordelen", "datavragen.view", "lagen.lezen", "platform.bedienen", "bronnen.beheren"];
 
 export interface Persoon {
   id: string;

@@ -58,6 +58,8 @@ export interface Diensten {
   } | null;
   /** SQL uitvoeren in Trino namens de ingelogde persoon (DF-ADR-024); null als dat niet is ingesteld. */
   query?: { voerUit(email: string, sql: string, maxRijen?: number): Promise<import("./trinoquery.js").Uitkomst> } | null;
+  /** De landingsbucket in Garage, voor bronbestanden (DF-ADR-027); null als dat niet is ingesteld. */
+  landing?: import("./s3.js").S3 | null;
 }
 
 export type DienstenInvoer = Omit<Diensten, "sleutels" | "nu" | "mailer" | "oidc" | "koppelingen" | "keycloak"> & Partial<Pick<Diensten, "nu" | "mailer" | "oidc" | "koppelingen" | "keycloak">>;
@@ -120,7 +122,8 @@ export async function bouwApp(diensten: DienstenInvoer, routes: ((app: FastifyIn
         return antwoord.code(403).send({ fout: "herkomst" });
       }
       const type = (req.headers["content-type"] ?? "").split(";")[0].trim().toLowerCase();
-      if (type !== "application/json") {
+      const upload = req.method === "PUT" && /^\/api\/bronbestanden\/[a-z][a-z0-9_]{1,29}\/bestanden(\?|$)/.test(req.url);
+      if (type !== "application/json" && !(upload && type === "application/octet-stream")) {
         return antwoord.code(415).send({ fout: "alleen-json" });
       }
     }
