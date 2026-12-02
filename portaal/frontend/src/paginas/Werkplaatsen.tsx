@@ -7,6 +7,7 @@ import { api } from "../api";
 import { t } from "../i18n";
 import { foutTekst, MeldingVak, relatief, useLaden, type Melding } from "./gedeeld";
 import { RepoBeheer } from "./RepoBeheer";
+import { NaarHandleiding } from "./Handleiding";
 
 export type Toestand = "geen" | "actief" | "inactief" | "gestopt" | "starten" | "stoppen" | "verwijderen" | "geen-recht" | "limiet" | "onbekend";
 interface Persoon {
@@ -66,6 +67,7 @@ export function Werkplaatsen() {
     <>
       <Heading1>{t("werkplaatsen")}</Heading1>
       <Paragraph className="ab-klein">{t("wpUitleg").replace("{min}", String(min))}</Paragraph>
+      <div className="hd-knoppen"><NaarHandleiding naam="werkplaats" /></div>
       {o.fout && <Alert type="error"><Paragraph>{o.fout}</Paragraph></Alert>}
       {d && !d.ingericht && <Alert type="info"><Paragraph>{t("wpNietIngericht")}</Paragraph></Alert>}
       {d?.ingericht && (

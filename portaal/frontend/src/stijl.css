@@ -840,3 +840,23 @@ a.ab-getalkaart:hover { border-color: var(--ab-blauw); box-shadow: 0 4px 12px rg
 .sim-tijd { white-space: nowrap; }
 .sim-waarde { text-align: end; }
 .rb-kaart { margin-top: 24px; }
+
+/* Handleidingen */
+.hd-knoppen { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 16px; }
+.hd-knoppen a.utrecht-button { text-decoration: none; }
+.hd-tekst { max-width: 860px; line-height: 1.55; }
+.hd-tekst h1 { font-size: 26px; margin: 0 0 12px; }
+.hd-tekst h2 { font-size: 20px; margin: 28px 0 8px; padding-top: 12px; border-top: 1px solid var(--ab-rand); }
+.hd-tekst h3 { font-size: 16px; margin: 20px 0 6px; }
+.hd-tekst table { border-collapse: collapse; width: 100%; margin: 8px 0 14px; font-size: 14px; background: var(--ab-kaart); }
+.hd-tekst th, .hd-tekst td { border: 1px solid var(--ab-rand); padding: 6px 10px; text-align: start; vertical-align: top; }
+.hd-tekst th { background: #f6f8fb; }
+.hd-tekst code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.9em; background: #f1f5f9; padding: 1px 4px; border-radius: 4px; }
+.hd-tekst li { margin: 3px 0; }
+@media print {
+  .ab-kop, .ab-nav, .hd-knoppen, .ab-nood, .utrecht-skip-link { display: none !important; }
+  .ab-romp { display: block !important; }
+  .hd-tekst { max-width: none; font-size: 11pt; }
+  .hd-tekst h2 { break-after: avoid; }
+  .hd-tekst table, .hd-tekst tr { break-inside: avoid; }
+}

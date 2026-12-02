@@ -20,6 +20,7 @@ import { Bronbestanden } from "./paginas/Bronbestanden";
 import { Ontwikkelen } from "./paginas/Ontwikkelen";
 import { Werkplaatsen } from "./paginas/Werkplaatsen";
 import { Simulatie } from "./paginas/Simulatie";
+import { Handleiding } from "./paginas/Handleiding";
 import { initialen } from "./paginas/gedeeld";
 
 /** Eenvoudige router op de History-API. */
@@ -89,6 +90,7 @@ export function App() {
   else if (pad === "/instellingen" && (r.has("settings.view") || r.has("settings.manage"))) inhoud = <Instellingen ik={ik} />;
   else if (pad === "/platform" && r.has("platform.view")) inhoud = <Platform />;
   else if (pad === "/simulatie" && r.has("platform.view")) inhoud = <Simulatie />;
+  else if (pad === "/handleiding/werkplaats" && (r.has("ontwikkelen") || r.has("werkplaatsen.beheren"))) inhoud = <Handleiding naam="werkplaats" />;
   else if (pad === "/dataproducten" && r.has("dataproducten.view")) inhoud = <Dataproducten ik={ik} />;
   else if (pad === "/toegang" && (r.has("toegang.aanvragen") || r.has("toegang.beoordelen"))) inhoud = <Toegang ik={ik} />;
   else if (pad === "/datavragen" && r.has("datavragen.view")) inhoud = <Datavragen />;
