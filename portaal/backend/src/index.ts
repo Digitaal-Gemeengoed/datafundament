@@ -9,8 +9,10 @@ import { routes } from "./routes/index.js";
 import { dagelijks } from "./routes/audit.js";
 import { ontvanger } from "./datavragen.js";
 import { RegelSchrijver } from "./trinoregels.js";
-import { PoortSchrijver } from "./poort.js";
+import { PoortSchrijver, bouwLijst } from "./poort.js";
 import { leesStand, ruimOp, schrijfGewenst } from "./werkplekken.js";
+import { leesInstelling, schrijfVoorServer } from "./codebron.js";
+import { ForgejoTeam } from "./forgejo.js";
 import { LakekeeperRechten } from "./lakekeeper.js";
 import { Bewaker } from "./bewaker.js";
 import { TrinoQuery } from "./trinoquery.js";
@@ -33,6 +35,7 @@ d.catalogus = lakekeeper;
 d.query = config.trinoQuery ? new TrinoQuery(config.trinoQuery) : null;
 d.landing = config.landing ? new S3(config.landing) : null;
 d.simulatie = config.simulatie ? new Simulatie(config.simulatie.url) : null;
+const forgejoTeam = config.forgejo?.token ? new ForgejoTeam(config.forgejo.intern, config.forgejo.token) : null;
 const regels = config.trinoRegels ? new RegelSchrijver(pool, config.trinoRegels.pad, config.trinoRegels.manifest, d.nu) : null;
 
 // Elke 30 seconden: geplande statuswijzigingen, en pogingen ouder dan een dag weg.
@@ -44,6 +47,12 @@ const taken = async () => {
     if (regels && await regels.schrijf()) app.log.info("regels voor Trino bijgewerkt");
     if (poort && await poort.schrijf()) app.log.info("lijst voor de poort bijgewerkt");
     if (werkplaats && await werkplaats.schrijf()) app.log.info("lijst voor de Werkplaats bijgewerkt");
+    // De repository van de gemeente voor de server, en het team in Forgejo (DF-ADR-032).
+    if (config.inhoudMap && await schrijfVoorServer(config.inhoudMap, await leesInstelling(pool, config, d.sleutels))) app.log.info("repository van de gemeente voor de server bijgewerkt");
+    if (forgejoTeam) {
+      const n = await forgejoTeam.bijwerken(await bouwLijst(pool, "ontwikkelen", false)).catch((e) => { app.log.warn({ fout: (e as Error).message }, "team in Forgejo bijwerken mislukt"); return 0; });
+      if (n) app.log.info({ wijzigingen: n }, "team ontwikkelaars in Forgejo bijgewerkt");
+    }
     if (config.werkplaats) {
       const weg = await ruimOp(pool, await leesStand(config.werkplaats.standPad));
       if (weg) app.log.info({ weg }, "weggegooide werkplekken opgeruimd");

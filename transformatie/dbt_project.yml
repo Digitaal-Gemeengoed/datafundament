@@ -5,9 +5,13 @@ version: "0.1.0"
 profile: datafundament
 config-version: 2
 
-model-paths: ["models"]
-macro-paths: ["macros"]
-test-paths: ["tests"]
+# De eigen inhoud van de gemeente staat in een eigen repository (DF-ADR-032). Op de
+# server en in de Werkplaats staat die in gemeente/inhoud; zonder die map bouwt dbt
+# alleen het platform. Folders werken hetzelfde: gemeente/inhoud/dbt/models/dataproduct
+# komt in het schema dataproduct.
+model-paths: ["models", "gemeente/inhoud/dbt/models"]
+macro-paths: ["macros", "gemeente/inhoud/dbt/macros"]
+test-paths: ["tests", "gemeente/inhoud/dbt/tests"]
 
 models:
   datafundament:

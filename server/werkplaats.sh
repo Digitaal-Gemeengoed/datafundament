@@ -43,6 +43,12 @@ fi
 
 MAX="$(sed -n 's/^WERKPLEKKEN_MAX=\([0-9]\+\)$/\1/p' "$C/.env" 2>/dev/null | tail -1)"
 MAX="${MAX:-4}"
+# De repository met de eigen inhoud van de gemeente (DF-ADR-032), zoals het portaal hem instelt.
+INHOUD_URL=""
+if [ -f "$C/inhoud/repo.json" ]; then
+  INHOUD_URL="$(jq -r '.cloneUrl // ""' "$C/inhoud/repo.json" 2>/dev/null || true)"
+  [[ "$INHOUD_URL" =~ ^https://[A-Za-z0-9.-]+(:[0-9]+)?/[A-Za-z0-9._/-]+$ ]] || INHOUD_URL=""
+fi
 
 # naam: het deel voor de @, alleen a-z0-9, plus vier tekens van een hash (uniek en stabiel).
 naam() { local e="$1"; local v="${e%@*}"; v="$(printf '%s' "$v" | tr 'A-Z' 'a-z' | tr -c 'a-z0-9' '-' | sed 's/-\+/-/g;s/^-//;s/-$//' | cut -c1-20)";
@@ -87,6 +93,7 @@ schrijf_bestanden() {
     stop_grace_period: 30s
     environment:
       WERKPLEK_EMAIL: "$e"
+      WERKPLEK_INHOUD_URL: "$INHOUD_URL"
       HTTPS_PROXY: http://werkplaats-uitgang:8888
       HTTP_PROXY: http://werkplaats-uitgang:8888
       https_proxy: http://werkplaats-uitgang:8888
@@ -221,7 +228,7 @@ toepassen() {
 }
 
 # Uitvoeren: altijd bij de volledige aanroep; via systemd alleen als er iets veranderd is.
-HASH="$( { cat "$GEWENST" "$LIJST"; echo "$MAX"; } | sha256sum | cut -c1-64)"
+HASH="$( { cat "$GEWENST" "$LIJST"; echo "$MAX $INHOUD_URL"; } | sha256sum | cut -c1-64)"
 if [ "$MODUS" = "" ] || [ "$(cat "$STAAT/toegepast" 2>/dev/null)" != "$HASH" ]; then
   toepassen
   echo "$HASH" > "$STAAT/toegepast"

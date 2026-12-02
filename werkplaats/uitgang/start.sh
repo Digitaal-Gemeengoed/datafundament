@@ -14,6 +14,9 @@ cat > /etc/tinyproxy/filter <<FILTER
 ^extensions\.duckdb\.org$
 ^trino\.${D}$
 ^id\.${D}$
+^git\.${D}$
+^bitbucket\.org$
+\.bitbucket\.org$
 FILTER
 cat > /etc/tinyproxy/tinyproxy.conf <<CONF
 User nobody

@@ -1,6 +1,6 @@
 # DF-ADR-028 — Ontwikkelen, testen en uitrollen van ingestie en transformatie
 
-- **Status:** aanvaard
+- **Status:** aanvaard; gewijzigd door DF-ADR-032 (voorstellen gaan naar de repository van de gemeente, niet naar die van het platform)
 - **Datum:** 2 december 2026
 - **Besloten door:** Erik Hoekstra, op voorstel van Claude
 

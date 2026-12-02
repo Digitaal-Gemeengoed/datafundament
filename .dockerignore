@@ -1,0 +1,7 @@
+# Niet in de images (DF-ADR-032): de Git-geschiedenis van de eigen inhoud en lokale testdata.
+.git
+transformatie/gemeente/inhoud/.git
+transformatie/ci/lakehouse.duckdb
+transformatie/target
+transformatie/logs
+**/node_modules

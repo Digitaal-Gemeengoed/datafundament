@@ -71,6 +71,13 @@ admin.{$DOMEIN} {
 
 # OpenMetadata: de catalogus (DF-ADR-007). Eigen inlog via Keycloak; geen
 # wachtwoord van Caddy ervoor, dat zou de terugkeer van Keycloak blokkeren.
+# Forgejo (DF-ADR-032): de Git-server van de gemeente. Inloggen via Keycloak.
+git.{$DOMEIN} {
+	header -Server
+	header Strict-Transport-Security "max-age=31536000"
+	reverse_proxy forgejo:3000
+}
+
 metadata.{$DOMEIN} {
 	header -Server
 	header Strict-Transport-Security "max-age=31536000"

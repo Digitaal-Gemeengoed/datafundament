@@ -89,6 +89,10 @@ def maak(pad):
     pad.unlink(missing_ok=True)
     con = duckdb.connect(str(pad))
     con.execute(SQL)
+    # De testdata van de gemeente zelf (DF-ADR-032), als die er is.
+    eigen = Path(__file__).resolve().parent.parent / "gemeente" / "inhoud" / "testdata.sql"
+    if eigen.exists():
+        con.execute(eigen.read_text(encoding="utf-8"))
     con.close()
     return pad
 

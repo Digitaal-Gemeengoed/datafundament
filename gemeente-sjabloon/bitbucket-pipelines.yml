@@ -1,0 +1,17 @@
+# De controle bij elke pull request, als deze repository op Bitbucket staat (DF-ADR-032).
+image: python:3.13-slim
+pipelines:
+  pull-requests:
+    '**':
+      - step:
+          name: Controle
+          script:
+            - apt-get update -qq && apt-get install -y -qq git >/dev/null
+            - bash ci/controle.sh
+  branches:
+    main:
+      - step:
+          name: Controle
+          script:
+            - apt-get update -qq && apt-get install -y -qq git >/dev/null
+            - bash ci/controle.sh

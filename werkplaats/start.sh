@@ -8,6 +8,31 @@ REPO="${WERKPLEK_REPO:-https://github.com/Digitaal-Gemeengoed/datafundament}"
 if [ ! -d datafundament/.git ]; then
   git clone "$REPO" datafundament || echo "Ophalen van $REPO lukte niet; probeer later: git clone $REPO"
 fi
+# De eigen inhoud van de gemeente (DF-ADR-032): een eigen, privé repository. De eerste keer
+# is er een token nodig; zonder token lukt ophalen niet en staat in ~/gemeente hoe het moet.
+if [ -n "${WERKPLEK_INHOUD_URL:-}" ] && [ ! -d gemeente/.git ]; then
+  if ! GIT_TERMINAL_PROMPT=0 git clone -q "$WERKPLEK_INHOUD_URL" gemeente 2>/dev/null; then
+    mkdir -p gemeente
+    cat > gemeente/LEESMIJ.txt <<TXT
+Hier komt de repository met de eigen inhoud van de gemeente:
+  $WERKPLEK_INHOUD_URL
+
+Die is privé. Maak bij de aanbieder (Forgejo: Instellingen → Toepassingen; GitHub of
+Bitbucket: een fine-grained token) een token met lezen en schrijven op de inhoud, en:
+
+  git config --global credential.helper store
+  cd ~ && rm -rf gemeente && git clone $WERKPLEK_INHOUD_URL gemeente
+
+Git vraagt dan om je gebruikersnaam en, als wachtwoord, het token. Daarna weet hij het.
+TXT
+  fi
+fi
+mkdir -p "$HOME/gemeente"
+# Het platform bouwt de eigen inhoud mee via transformatie/gemeente/inhoud.
+if [ -d datafundament/transformatie ]; then
+  mkdir -p datafundament/transformatie/gemeente
+  ln -sfn "$HOME/gemeente" datafundament/transformatie/gemeente/inhoud
+fi
 git config --global user.email "${WERKPLEK_EMAIL:-}"
 git config --global user.name "${WERKPLEK_NAAM:-${WERKPLEK_EMAIL:-}}"
 git config --global init.defaultBranch main
@@ -46,5 +71,15 @@ grep -q 'history -a' "$HOME/.bashrc" 2>/dev/null || cat >> "$HOME/.bashrc" <<'SH
 HISTSIZE=10000; HISTFILESIZE=20000; shopt -s histappend
 PROMPT_COMMAND="history -a${PROMPT_COMMAND:+; $PROMPT_COMMAND}"
 SH
+# Twee mappen in één venster: de eigen inhoud (daar werk je) en het platform.
+cat > "$HOME/werkplaats.code-workspace" <<'JSON'
+{
+  "folders": [
+    { "name": "Gemeente (eigen inhoud)", "path": "gemeente" },
+    { "name": "Platform (Digitaal Gemeengoed)", "path": "datafundament" }
+  ],
+  "settings": { "dbt.dbtProjectPath": "datafundament/transformatie" }
+}
+JSON
 exec code-server --bind-addr 0.0.0.0:8080 --auth none --disable-telemetry --disable-update-check \
-  --disable-workspace-trust "$HOME/datafundament"
+  --disable-workspace-trust "$HOME/werkplaats.code-workspace"

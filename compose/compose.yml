@@ -377,7 +377,11 @@ services:
       # Optioneel: een token (fine-grained, alleen deze repo: contents en pull requests
       # schrijven) voor 'Nieuw dataproduct' als pull request. Zonder token toont het
       # portaal de bestanden om zelf in te zetten.
-      GITHUB_PORTAAL_TOKEN: ${GITHUB_PORTAAL_TOKEN:-}
+      # De eigen inhoud van de gemeente (DF-ADR-032): standaard Forgejo op het platform.
+      FORGEJO_URL: https://git.${DOMEIN}
+      FORGEJO_INTERN_URL: http://forgejo:3000
+      FORGEJO_PORTAAL_TOKEN: ${FORGEJO_PORTAAL_TOKEN:-}
+      INHOUD_MAP: /var/lib/inhoud
       SMTP_POORT: ${SMTP_POORT:-587}
       SMTP_TLS: ${SMTP_TLS:-starttls}
       SMTP_GEBRUIKER: ${SMTP_GEBRUIKER:-}
@@ -401,6 +405,8 @@ services:
       # kolommen gevoelig zijn (DF-ADR-017).
       - ./trino/regels:/var/lib/trino-regels
       - ./poort:/var/lib/poort
+      # Welke repository de eigen inhoud heeft, voor server/inhoud.sh en de Werkplaats (DF-ADR-032).
+      - ./inhoud:/var/lib/inhoud
       - dbtuitvoer:/var/lib/dbt:ro
     depends_on:
       portaal-migreer: { condition: service_completed_successfully }
@@ -518,6 +524,78 @@ services:
     restart: unless-stopped
     environment:
       DOMEIN: ${DOMEIN:?}
+    # Ook de uitgang van de runner van Forgejo (netwerk ci, DF-ADR-032).
+    networks: [default, ci]
+
+  # Forgejo (DF-ADR-032): de Git-server van de gemeente, voor de eigen inhoud
+  # (dataproducten, testdata). Inloggen via Keycloak; alles privé. server/git.sh richt
+  # hem in: beheerder, koppeling met Keycloak, de repository gemeente/inhoud, de runner.
+  forgejo:
+    image: codeberg.org/forgejo/forgejo:15-rootless
+    restart: unless-stopped
+    environment:
+      FORGEJO__database__DB_TYPE: postgres
+      FORGEJO__database__HOST: db:5432
+      FORGEJO__database__NAME: forgejo
+      FORGEJO__database__USER: forgejo
+      FORGEJO__database__PASSWD: ${FORGEJO_DB_WACHTWOORD:?}
+      FORGEJO__server__DOMAIN: git.${DOMEIN}
+      FORGEJO__server__ROOT_URL: https://git.${DOMEIN}/
+      FORGEJO__server__HTTP_PORT: "3000"
+      FORGEJO__server__DISABLE_SSH: "true"
+      FORGEJO__server__START_SSH_SERVER: "false"
+      FORGEJO__server__LANDING_PAGE: login
+      FORGEJO__security__INSTALL_LOCK: "true"
+      FORGEJO__security__SECRET_KEY: ${FORGEJO_GEHEIM:?}
+      FORGEJO__security__INTERNAL_TOKEN: ${FORGEJO_INTERN_TOKEN:?}
+      # Alleen via Keycloak; een account ontstaat bij de eerste keer inloggen.
+      FORGEJO__service__DISABLE_REGISTRATION: "false"
+      FORGEJO__service__ALLOW_ONLY_EXTERNAL_REGISTRATION: "true"
+      FORGEJO__service__SHOW_REGISTRATION_BUTTON: "false"
+      FORGEJO__service__REQUIRE_SIGNIN_VIEW: "true"
+      FORGEJO__service__DEFAULT_KEEP_EMAIL_PRIVATE: "true"
+      FORGEJO__service__ENABLE_NOTIFY_MAIL: "false"
+      FORGEJO__oauth2_client__ENABLE_AUTO_REGISTRATION: "true"
+      FORGEJO__oauth2_client__ACCOUNT_LINKING: auto
+      FORGEJO__oauth2_client__USERNAME: email
+      FORGEJO__oauth2_client__OPENID_CONNECT_SCOPES: "openid email profile"
+      FORGEJO__openid__ENABLE_OPENID_SIGNIN: "false"
+      FORGEJO__openid__ENABLE_OPENID_SIGNUP: "false"
+      FORGEJO__repository__FORCE_PRIVATE: "true"
+      FORGEJO__repository__DEFAULT_BRANCH: main
+      FORGEJO__actions__ENABLED: "true"
+      FORGEJO__mailer__ENABLED: "false"
+      FORGEJO__log__LEVEL: Warn
+    volumes:
+      - forgejodata:/var/lib/gitea
+      - forgejoconfig:/etc/gitea
+    depends_on: [db]
+
+  # De runner voor de controle bij pull requests in Forgejo (DF-ADR-032). Hij draait
+  # de code uit een pull request, dus afgeschermd zoals een werkplek: een eigen
+  # intern netwerk, naar buiten alleen via de uitgang, geen Docker, geen opslag.
+  # De configuratie (met het geheim) schrijft server/git.sh in compose/runner/.
+  forgejo-runner:
+    build:
+      context: ../werkplaats/runner
+    image: datafundament-runner
+    restart: unless-stopped
+    command: ["sh", "-c", "while [ ! -f /etc/runner/config.yml ]; do sleep 15; done; exec forgejo-runner daemon --config /etc/runner/config.yml"]
+    environment:
+      HTTPS_PROXY: http://werkplaats-uitgang:8888
+      HTTP_PROXY: http://werkplaats-uitgang:8888
+      https_proxy: http://werkplaats-uitgang:8888
+      http_proxy: http://werkplaats-uitgang:8888
+      NO_PROXY: localhost,127.0.0.1
+    volumes:
+      - ./runner:/etc/runner:ro
+      - runnerdata:/data
+    networks: [ci]
+    mem_limit: 4g
+    cpus: 2
+    pids_limit: 1024
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
 
   # Alleen om het image van een werkplek te bouwen (server/werkplaats.sh); start nooit.
   werkplaats-beeld:
@@ -544,7 +622,15 @@ services:
       - caddyconfig:/config
     depends_on: [dagster-webserver, trino, lakekeeper, portaal, keycloak, poort]
 
+networks:
+  # De runner van Forgejo: alleen de uitgang (DF-ADR-032).
+  ci:
+    internal: true
+
 volumes:
+  forgejodata:
+  forgejoconfig:
+  runnerdata:
   dbdata:
   garagemeta:
   garagedata:

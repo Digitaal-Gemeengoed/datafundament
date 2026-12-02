@@ -6,6 +6,7 @@ import {
 import { api } from "../api";
 import { t } from "../i18n";
 import { foutTekst, MeldingVak, relatief, useLaden, type Melding } from "./gedeeld";
+import { RepoBeheer } from "./RepoBeheer";
 
 export type Toestand = "geen" | "actief" | "inactief" | "gestopt" | "starten" | "stoppen" | "verwijderen" | "geen-recht" | "limiet" | "onbekend";
 interface Persoon {
@@ -134,6 +135,7 @@ export function Werkplaatsen() {
           </Paragraph>
         </>
       )}
+      <RepoBeheer />
     </>
   );
 }

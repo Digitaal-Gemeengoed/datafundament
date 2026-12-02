@@ -24,3 +24,6 @@ compose/caddy/extra/
 compose/poort/werkplaats.txt
 compose/poort/werkplekken-gewenst.txt
 compose/poort/werkplekken-stand.json
+# De eigen inhoud van de gemeente: een eigen repository (DF-ADR-032)
+transformatie/gemeente/inhoud
+compose/inhoud/

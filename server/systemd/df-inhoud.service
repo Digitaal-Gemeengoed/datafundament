@@ -1,0 +1,11 @@
+# De eigen inhoud van de gemeente bijwerken als het portaal erom vraagt (DF-ADR-032).
+# Geïnstalleerd door server/installeer-platform.sh; @DF_REPO@ wordt daar ingevuld.
+[Unit]
+Description=Datafundament: eigen inhoud van de gemeente bijwerken
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=@DF_REPO@/server/inhoud.sh --volg
+TimeoutStartSec=30min

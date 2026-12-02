@@ -392,6 +392,24 @@ if [ -n "$EMAIL" ]; then
 fi
 fi
 
+# --- Forgejo, de Git-server van de gemeente (DF-ADR-032) ------------------------------------
+GITURL="https://git.$DOMEIN"
+GID="$(kc get clients -r $R -q clientId=df-git --fields id 2>/dev/null | jq -r '.[0].id // empty')"
+if [ -z "$GID" ]; then
+  kc create clients -r $R \
+    -s clientId=df-git -s name="Forgejo (Git van de gemeente)" -s enabled=true \
+    -s protocol=openid-connect -s publicClient=false -s clientAuthenticatorType=client-secret \
+    -s secret="$(geheim 32)" \
+    -s standardFlowEnabled=true -s implicitFlowEnabled=false \
+    -s directAccessGrantsEnabled=false -s serviceAccountsEnabled=false \
+    -s "redirectUris=[\"$GITURL/user/oauth2/keycloak/callback\"]" -s "webOrigins=[\"$GITURL\"]" -s "rootUrl=$GITURL" >/dev/null
+  GID="$(kc get clients -r $R -q clientId=df-git --fields id | jq -r '.[0].id')"
+  ok "Client df-git aangemaakt"
+else
+  kc update "clients/$GID" -r $R -s "redirectUris=[\"$GITURL/user/oauth2/keycloak/callback\"]" -s "rootUrl=$GITURL" >/dev/null
+fi
+zet GIT_OIDC_GEHEIM "$(kc get "clients/$GID/client-secret" -r $R | jq -r .value)"
+
 # --- Het portaal koppelen ------------------------------------------------------------------
 SECRET="$(kc get "clients/$ID/client-secret" -r $R | jq -r .value)"
 OMSECRET="$(kc get "clients/$OMID/client-secret" -r $R | jq -r .value)"

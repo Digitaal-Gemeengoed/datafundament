@@ -1,0 +1,10 @@
+# Zodra het portaal vraagt om de eigen inhoud bij te werken ("Bijwerken vanaf main").
+[Unit]
+Description=Datafundament: verzoek om de eigen inhoud bij te werken
+
+[Path]
+PathExists=@DF_REPO@/compose/inhoud/verzoek
+Unit=df-inhoud.service
+
+[Install]
+WantedBy=multi-user.target
