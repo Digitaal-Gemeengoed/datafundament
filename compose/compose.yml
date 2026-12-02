@@ -339,6 +339,8 @@ services:
       OIDC_CLIENT_SECRET: ${PORTAAL_OIDC_GEHEIM:-}
       KLUIS_BAO_ADRES: http://10.67.0.2:8200
       KLUIS_BAO_TOKEN: ${KLUIS_BAO_TOKEN_PORTAAL:?}
+      # De stand van de simulatie op dfw (DF-ADR-031): alleen sim.stand(); leeg = geen pagina-inhoud.
+      SIM_WACHTWOORD: ${SIM_WACHTWOORD:-}
       # De ontvanger van Trino (DF-ADR-016), op poort 4301 binnen het compose-netwerk.
       DATAVRAGEN_TOKEN: ${DATAVRAGEN_TOKEN:?}
       DAGSTER_URL: http://dagster-webserver:3000
