@@ -806,3 +806,10 @@ a.ab-getalkaart:hover { border-color: var(--ab-blauw); box-shadow: 0 4px 12px rg
 @media (max-width: 700px) { .bb-twee { grid-template-columns: 1fr; } }
 .bb-formulier .utrecht-form-field-description { font-size: 13px; color: var(--ab-grijs); margin: 2px 0 6px; }
 .bb-formulier .utrecht-form-field { margin-block-end: 12px; }
+.bb-groepkop { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--ab-grijs); margin: 12px 6px 4px; }
+.bb-kruimels { margin: 6px 0 8px; }
+.bb-map { font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; }
+.bb-icoon { display: inline-block; width: 14px; height: 11px; margin-right: 8px; border-radius: 2px; vertical-align: -1px; }
+.bb-icoon-map { background: #e9b949; box-shadow: inset 0 3px 0 #d39e2a; }
+.bb-icoon-bestand { width: 10px; height: 13px; background: #fff; border: 1px solid var(--ab-rand-sterk); border-radius: 1px; }
+.bb-verkenner { margin-top: 6px; }

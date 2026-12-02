@@ -68,6 +68,27 @@ export class S3 {
     if (!r.ok && r.status !== 404) throw new S3Fout(r.status, await r.text());
   }
 
+  /** Wat er direct in een map staat: submappen en bestanden (ListObjectsV2 met delimiter /). */
+  async inhoud(bucket: string, map: string, max = 2000): Promise<{ mappen: string[]; bestanden: { sleutel: string; grootte: number; gewijzigd: string }[]; meer: boolean }> {
+    const mappen: string[] = [], bestanden: { sleutel: string; grootte: number; gewijzigd: string }[] = [];
+    let vervolg: string | undefined;
+    do {
+      const query: Record<string, string> = { "list-type": "2", prefix: map, delimiter: "/", ...(vervolg ? { "continuation-token": vervolg } : {}) };
+      const r = await this.vraag("GET", bucket, "", { query });
+      const tekst = await r.text();
+      if (!r.ok) throw new S3Fout(r.status, tekst);
+      for (const m of tekst.matchAll(/<CommonPrefixes>\s*<Prefix>([^<]*)<\/Prefix>\s*<\/CommonPrefixes>/g)) mappen.push(ontsnap(m[1]!));
+      for (const m of tekst.matchAll(/<Contents>([\s\S]*?)<\/Contents>/g)) {
+        const deel = m[1]!;
+        const sleutel = ontsnap(/<Key>([^<]*)<\/Key>/.exec(deel)?.[1] ?? "");
+        if (!sleutel || sleutel === map) continue;
+        bestanden.push({ sleutel, grootte: Number(/<Size>(\d+)<\/Size>/.exec(deel)?.[1] ?? 0), gewijzigd: /<LastModified>([^<]*)</.exec(deel)?.[1] ?? "" });
+      }
+      vervolg = /<IsTruncated>true<\/IsTruncated>/.test(tekst) ? ontsnap(/<NextContinuationToken>([^<]*)</.exec(tekst)?.[1] ?? "") : undefined;
+    } while (vervolg && mappen.length + bestanden.length < max);
+    return { mappen, bestanden, meer: !!vervolg };
+  }
+
   /** De sleutels onder een voorvoegsel (ListObjectsV2, alle pagina's). */
   async lijst(bucket: string, voorvoegsel: string): Promise<string[]> {
     const uit: string[] = [];
