@@ -257,6 +257,10 @@ Trino vraagt daarna geen wachtwoord van Caddy meer. Je logt in via Keycloak:
 - **DBeaver of JDBC:** `jdbc:trino://trino.datafundament.haarlem.dev:443?SSL=true&externalAuthentication=true`. Bij het verbinden opent de browser.
 - **In het portaal:** Data → Query (DF-ADR-024). Op jouw naam en met jouw rechten, hoogstens 1000 rijen.
 
+### Bronbestanden aanleveren (DF-ADR-027)
+
+Onder Data → Bronbestanden. Eerst beschrijft iemand met het recht *bronnen beheren* een bron: formaat, sleutel, BSN-kolommen en kolommen die er niet in gaan. Daarna kan iedereen met *bronbestanden uploaden* bestanden aanleveren. Binnen vijf minuten leest de ingestie ze in, in `ruw_<bron>` en `ruw_<bron>_stand`. Daarna wordt het bestand uit de landing gewist. De status staat bij het bestand: wacht, ingelezen (met het aantal rijen) of fout (met de reden).
+
 Wie wat mag, regel je in het portaal:
 
 - **Data-engineers:** een groep met het recht *Alle lagen via Trino*. Superadmin geeft dit recht niet vanzelf.

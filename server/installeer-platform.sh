@@ -41,7 +41,7 @@ vul_aan OM_JWT_SLEUTEL_ID "$(geheim 16)"
 vul_aan TRINO_INTERN_GEHEIM "$(geheim 32)"
 # OpenFGA (DF-ADR-019): de sleutel waarmee Lakekeeper zich meldt.
 vul_aan OPENFGA_SLEUTEL "$(geheim 32)"
-for k in BEHEER LAKEKEEPER SCHRIJVER LEZER LANDING; do
+for k in BEHEER LAKEKEEPER SCHRIJVER LEZER LANDING PORTAAL; do
   vul_aan "GARAGE_${k}_SLEUTEL" "GK$(geheim 12)"
   vul_aan "GARAGE_${k}_GEHEIM" "$(geheim 32)"
 done
@@ -197,7 +197,10 @@ sleutel lezer lakehouse --read
 garage bucket info landing >/dev/null 2>&1 || garage bucket create landing >/dev/null \
   || stop "De bucket landing kon niet worden gemaakt."
 sleutel landing landing --write
-sleutel schrijver landing --read
+# De ingestie leest de landing, schrijft de status van geüploade bestanden en wist
+# ze na het inlezen; het portaal zet er bestanden en beschrijvingen in (DF-ADR-027).
+sleutel schrijver landing --read --write
+sleutel portaal landing --read --write
 
 # Runs die nog als bezig staan, afmelden voordat de werk-container opnieuw start.
 # Het proces van zo'n run stopt dan, maar in Dagster bleef hij op STARTED staan en

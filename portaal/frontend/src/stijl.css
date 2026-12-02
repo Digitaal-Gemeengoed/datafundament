@@ -776,3 +776,33 @@ a.ab-getalkaart:hover { border-color: var(--ab-blauw); box-shadow: 0 4px 12px rg
 .gr-vak [class*="-swatch"] { display: inline-flex; align-items: center; }
 .gr-vak [class*="-swatch"] > svg { margin-right: 4px; overflow: visible; }
 .gr-vak [class*="-tip"] path { fill: var(--ab-kaart); stroke: var(--ab-rand-sterk); }
+
+/* Bronbestanden (DF-ADR-027): links de bronnen, rechts de bron met zijn bestanden. */
+.bb-indeling { display: grid; grid-template-columns: minmax(220px, 280px) minmax(0, 1fr); gap: 24px; align-items: start; margin-top: 8px; }
+@media (max-width: 900px) { .bb-indeling { grid-template-columns: 1fr; } }
+.bb-bronnen { border: 1px solid var(--ab-rand); border-radius: var(--ab-hoek-groot); background: var(--ab-kaart); padding: 10px; }
+.bb-bronnen-kop { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 2px 4px 8px; }
+.bb-bronnen ul { list-style: none; margin: 0; padding: 0; }
+.bb-bron { display: flex; flex-direction: column; gap: 2px; width: 100%; text-align: start; background: none; border: 1px solid transparent; border-radius: var(--ab-hoek); padding: 8px 10px; cursor: pointer; font: inherit; color: inherit; }
+.bb-bron:hover { background: #f8fafc; }
+.bb-aan { background: #eef4fd; border-color: #cfe0f8; }
+.bb-bron-titel { font-weight: 600; }
+.bb-bron .bb-status { align-self: flex-start; }
+.bb-kop { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.bb-eigenschappen { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 8px 0 14px; }
+.bb-eigenschappen dt { color: var(--ab-grijs); }
+.bb-eigenschappen dd { margin: 0; }
+.bb-zone { border: 2px dashed var(--ab-rand-sterk); border-radius: var(--ab-hoek-groot); padding: 18px; text-align: center; background: var(--ab-kaart); margin: 10px 0 14px; }
+.bb-zone p { margin: 4px 0; }
+.bb-zone-over { border-color: var(--ab-blauw); background: #eef4fd; }
+.bb-status { display: inline-block; font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 999px; background: #f1f5f9; color: var(--ab-grijs); }
+.bb-status-ingelezen { background: #e7f6ec; color: #15803d; }
+.bb-status-fout { background: #fdecec; color: #b91c1c; }
+.bb-status-wacht { background: #fff6e0; color: #a16207; }
+.bb-fout { color: #b91c1c; margin-top: 2px; }
+.ab-tabel td.bb-naam { white-space: normal; min-width: 220px; }
+.bb-formulier { border: 1px solid var(--ab-rand); border-radius: var(--ab-hoek-groot); background: var(--ab-kaart); padding: 12px 18px 16px; }
+.bb-twee { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 700px) { .bb-twee { grid-template-columns: 1fr; } }
+.bb-formulier .utrecht-form-field-description { font-size: 13px; color: var(--ab-grijs); margin: 2px 0 6px; }
+.bb-formulier .utrecht-form-field { margin-block-end: 12px; }

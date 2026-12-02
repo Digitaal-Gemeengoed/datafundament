@@ -11,10 +11,10 @@ import json
 import os
 from pathlib import Path
 
-from ingestie import bronnen, pseudoniem
+from ingestie import bestandsbronnen, bronnen, pseudoniem
 
 CODE = Path(__file__).resolve().parent.parent
-BESTANDEN = ["ingestie/bronnen.py", "ingestie/pseudoniem.py", "ingestie/cdc.py", "ingestie/landing.py",
+BESTANDEN = ["ingestie/bestandsbronnen.py", "ingestie/bronnen.py", "ingestie/pseudoniem.py", "ingestie/cdc.py", "ingestie/landing.py",
              "ingestie/zaken_api.py", "ingestie/pdok.py", "ingestie/iceberg_upsert.py", "orkestratie/definitions.py"]
 PER_SOORT = {"database": ["ingestie/bronnen.py", "ingestie/cdc.py", "ingestie/pseudoniem.py", "ingestie/iceberg_upsert.py"],
              "api": ["ingestie/zaken_api.py", "ingestie/bronnen.py", "ingestie/pseudoniem.py", "ingestie/iceberg_upsert.py"],
@@ -58,6 +58,19 @@ def beschrijving(schemas):
         "soort": "api", "tabellen": ["adres_locatie", "cbs_buurten"], "vervangen": [],
         "lagen": {"ruw_pdok": "upsert"}, "cdc": False, "privacy": {}, "code": ["ingestie/pdok.py"],
     }
+    for d in bestandsbronnen.definities():
+        uit["bronnen"][d["naam"]] = {
+            "omschrijving": d.get("omschrijving") or d.get("titel") or d["naam"],
+            "soort": "upload",
+            "tabellen": [d["naam"]], "vervangen": [],
+            "lagen": {f"ruw_{d['naam']}": "append",
+                      f"ruw_{d['naam']}_stand": "vervangen" if d.get("schrijfwijze") == "vervangen" else "upsert"},
+            "cdc": False,
+            "privacy": ({d["naam"]: {"pseudoniem_voor": {k: bestandsbronnen.pseudoniemnaam(k) for k in d.get("bsn", [])},
+                                     "genest": None, "weg": list(d.get("weg", [])), "persoonsgebonden": False}}
+                        if d.get("bsn") or d.get("weg") else {}),
+            "code": ["ingestie/bestandsbronnen.py", "ingestie/pseudoniem.py"],
+        }
     for pad in BESTANDEN:
         p = CODE / pad
         if p.exists():

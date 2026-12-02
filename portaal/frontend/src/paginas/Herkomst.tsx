@@ -19,8 +19,8 @@ interface Stap {
 }
 interface Privacy { pseudoniem_voor: Record<string, string>; genest: string[] | null; weg: string[]; persoonsgebonden: boolean }
 interface BronInfo {
-  omschrijving: string; soort: "database" | "api" | "bestand"; tabellen: string[]; vervangen: string[];
-  lagen: Record<string, "append" | "upsert">; cdc: boolean; privacy: Record<string, Privacy>; code: string[];
+  omschrijving: string; soort: "database" | "api" | "bestand" | "upload"; tabellen: string[]; vervangen: string[];
+  lagen: Record<string, "append" | "upsert" | "vervangen">; cdc: boolean; privacy: Record<string, Privacy>; code: string[];
 }
 interface Herkomst {
   stappen: Stap[]; lijnen: { van: string; naar: string }[];
@@ -213,7 +213,7 @@ function Details({ h, s, kies, bestand, zetBestand, naarTabellen }: {
           <ul className="ab-klein">
             <li>{t(`hkBronSoort_${bron.soort}` as Parameters<typeof t>[0])}{bron.cdc ? ` ${t("hkCdc")}` : ""}</li>
             {Object.entries(bron.lagen).map(([laag, wijze]) => (
-              <li key={laag}><span className="ab-mono">{laag}</span>: {t(wijze === "append" ? "hkAppend" : "hkUpsert")}</li>
+              <li key={laag}><span className="ab-mono">{laag}</span>: {t(wijze === "append" ? "hkAppend" : wijze === "vervangen" ? "hkVervangenLaag" : "hkUpsert")}</li>
             ))}
             {bron.vervangen.length > 0 && <li>{t("hkVervangen")}: <span className="ab-mono">{bron.vervangen.join(", ")}</span></li>}
           </ul>

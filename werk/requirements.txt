@@ -11,3 +11,4 @@ dagster-webserver==1.13.31
 dagster-postgres==0.29.31
 dagster-dbt==0.29.31
 requests==2.34.2
+openpyxl==3.1.5

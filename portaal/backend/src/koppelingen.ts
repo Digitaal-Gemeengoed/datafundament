@@ -136,6 +136,14 @@ export class Koppelingen {
     })).sort((x, y) => x.sleutel.localeCompare(y.sleutel));
   }
 
+  /** Dagster de definities opnieuw laten laden, zodat een nieuwe bestandsbron een stap wordt (DF-ADR-027). */
+  async herlaadCode(): Promise<void> {
+    await this.dagster<unknown>(
+      `mutation ($l: String!) { reloadRepositoryLocation(repositoryLocationName: $l) { __typename } }`,
+      { l: this.c.dagsterLocatie },
+    );
+  }
+
   /** De HMAC van een BSN, door OpenBao (transit/hmac/kluis-bsn); dezelfde als bij de ingestie. */
   async kluisHmac(bsn: string): Promise<Buffer> {
     const k = this.c.kluis;

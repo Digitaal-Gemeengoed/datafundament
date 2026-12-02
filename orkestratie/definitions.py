@@ -41,6 +41,7 @@ from beheer import onderhoud
 from orkestratie import beschrijving
 from orkestratie import metadata as om
 from orkestratie.verwijderen import verwijderen
+from ingestie import bestandsbronnen
 from ingestie import bronnen, pdok
 
 
@@ -58,6 +59,11 @@ def bron_specs():
         specs += [AssetSpec([f"bron_{b}", t], group_name="bron", kinds={soort},
                             description=tekst.format(b=b, t=t) + f" ({info['omschrijving']})")
                   for t in bronnen.alle_tabellen(b)]
+    # Bestandsbronnen uit het portaal (DF-ADR-027): het bestand in de landing is de bron.
+    specs += [AssetSpec([f"bron_{d['naam']}", d["naam"]], group_name="bron", kinds={d.get("formaat", "csv")},
+                        description=f"{d.get('titel') or d['naam']}: bestanden geüpload in het portaal"
+                                    + (f" ({d['omschrijving']})" if d.get("omschrijving") else ""))
+              for d in BESTANDSBRONNEN]
     return specs
 
 
@@ -84,6 +90,35 @@ def ingestie(bron, laag, omschrijving):
 
     return _laad
 
+
+def bestandsbron(d):
+    """Een bron die iemand in het portaal heeft beschreven en waarvoor bestanden worden geüpload (DF-ADR-027)."""
+    naam = d["naam"]
+    titel = d.get("titel") or naam
+    specs = [
+        AssetSpec([laag, naam], group_name=laag, kinds={"dlt", "iceberg"}, deps=[[f"bron_{naam}", naam]],
+                  description=f"{titel}: " + ("elke regel uit elk aangeleverd bestand (insert-only)" if laag == f"ruw_{naam}"
+                                              else "het laatste bestand" if d.get("schrijfwijze") == "vervangen"
+                                              else "per sleutel de laatst aangeleverde regel"),
+                  metadata={"bestandsbron": True})
+        for laag in bestandsbronnen.lagen(d)
+    ]
+
+    @multi_asset(name=f"laad_bestanden_{naam}", specs=specs, can_subset=False)
+    def _laad(context: AssetExecutionContext):
+        d_nu = next((x for x in bestandsbronnen.definities() if x["naam"] == naam), d)  # de beschrijving van nu
+        rijen, verslag = bestandsbronnen.laad(d_nu)
+        context.log.info(f"{naam}: {verslag['bestanden']} bestand(en) ingelezen, {verslag['fout']} met een fout")
+        for laag in bestandsbronnen.lagen(d):
+            # Zolang er nog niets is ingelezen, bestaat de tabel niet: geen ontbrekende tabel.
+            leeg = not bestandsbronnen.bestaat(laag, naam)
+            yield MaterializeResult(asset_key=[laag, naam], metadata={"rijen_geladen": rijen.get(laag, 0), "leeg_in_bron": leeg, **verslag})
+
+    return _laad
+
+
+BESTANDSBRONNEN = bestandsbronnen.definities()
+BESTANDLADERS = [bestandsbron(d) for d in BESTANDSBRONNEN]
 
 LADERS = [
     ingestie(b, laag, "elke versie van elke rij (insert-only)" if laag == f"ruw_{b}"
@@ -162,7 +197,7 @@ def onderhoud_lakehouse():
 
 # --- Jobs en schema's --------------------------------------------------------------
 
-ingestie_job = define_asset_job("ingestie", selection=AssetSelection.assets(*LADERS))
+ingestie_job = define_asset_job("ingestie", selection=AssetSelection.assets(*LADERS, *BESTANDLADERS))
 
 BEZIG = [DagsterRunStatus.QUEUED, DagsterRunStatus.NOT_STARTED, DagsterRunStatus.STARTING, DagsterRunStatus.STARTED]
 
@@ -196,7 +231,7 @@ STAPPEN_TEGELIJK = multiprocess_executor.configured({"max_concurrent": 4})
 
 defs = Definitions(
     executor=STAPPEN_TEGELIJK,
-    assets=bron_specs() + LADERS + [adres_locatie, cbs_buurten, dbt_modellen],
+    assets=bron_specs() + LADERS + BESTANDLADERS + [adres_locatie, cbs_buurten, dbt_modellen],
     jobs=[ingestie_job, keten_job, onderhoud_lakehouse, verwijderen, om.metadata],
     sensors=[om.sensor(keten_job)],
     resources={"dbt": DbtCliResource(project_dir=DBT)},
