@@ -1,0 +1,20 @@
+# De controle bij elke pull request, in Forgejo op het platform (DF-ADR-032). De runner
+# 'datafundament' heeft Python, dbt en de DuckDB-extensies al; hij draait afgeschermd,
+# zonder toegang tot de opslag of de databases van het platform.
+name: Controle
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  controle:
+    runs-on: datafundament
+    steps:
+      - name: Ophalen
+        run: |
+          git init -q inhoud && cd inhoud
+          git -c http.extraHeader="Authorization: token ${{ forgejo.token }}" \
+            fetch -q --depth 1 "${{ forgejo.server_url }}/${{ forgejo.repository }}" "${{ forgejo.sha }}"
+          git checkout -q FETCH_HEAD
+      - name: dbt op testdata
+        run: bash inhoud/ci/controle.sh
