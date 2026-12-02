@@ -81,6 +81,10 @@ schrijf_bestanden() {
     image: datafundament-werkplaats:latest
     container_name: df-werkplek-$n
     restart: unless-stopped
+    # Netjes stoppen (DF-ADR-030): tini geeft het signaal door aan code-server, dat
+    # dan zijn staat wegschrijft; daarna pas weg. Alles in /home/ontwikkelaar blijft.
+    init: true
+    stop_grace_period: 30s
     environment:
       WERKPLEK_EMAIL: "$e"
       HTTPS_PROXY: http://werkplaats-uitgang:8888
