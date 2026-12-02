@@ -16,7 +16,14 @@ const codeer = (s: string, pad = false) =>
   encodeURIComponent(s).replace(/[!'()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`).replace(pad ? /%2F/g : /$^/, "/");
 
 export class S3Fout extends Error {
-  constructor(public status: number, tekst: string) { super(`S3 ${status}: ${tekst.slice(0, 300)}`); }
+  /** De foutcode en uitleg van Garage (uit de XML), zonder de rest. */
+  readonly code: string;
+  constructor(public status: number, tekst: string) {
+    const code = /<Code>([^<]*)<\/Code>/.exec(tekst)?.[1] ?? `HTTP ${status}`;
+    const uitleg = /<Message>([^<]*)<\/Message>/.exec(tekst)?.[1] ?? tekst.slice(0, 200);
+    super(`${code}: ${uitleg}`.trim());
+    this.code = code;
+  }
 }
 
 export class S3 {
