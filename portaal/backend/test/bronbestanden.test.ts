@@ -153,3 +153,11 @@ test("de verkenner over de landing: mappen, bestanden, en de oorspronkelijke naa
   assert.deepEqual([b.oorspronkelijk, b.door, b.status], ["lijst januari.csv", "lever@test.nl", "wacht"]);
   assert.equal((await vraag(lever, "GET", "/api/landing?map=../geheim")).statusCode, 400);
 });
+
+test("S3: een lege queryparameter blijft leeg in de handtekening (prefix=)", async () => {
+  const { S3 } = await import("../src/s3.ts");
+  const s = new S3({ url: "http://garage:3900", sleutel: "GK1", geheim: "g" }, fetch, () => new Date("2026-12-02T10:00:00Z"));
+  assert.equal(s.ondertekend("GET", "landing", "", { "list-type": "2", prefix: "", delimiter: "/" }).url,
+    "http://garage:3900/landing?delimiter=%2F&list-type=2&prefix=");
+  assert.equal(s.ondertekend("PUT", "landing", "a b/c.csv").url, "http://garage:3900/landing/a%20b/c.csv");
+});
