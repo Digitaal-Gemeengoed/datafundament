@@ -2,10 +2,11 @@
  * Ontwikkelen (DF-ADR-028): de Werkplaats openen, zien wat er openstaat (pull
  * requests met de uitkomst van de controle), en een dataproduct voorstellen.
  *
- * Een voorstel is een pull request met twee bestanden: de SQL van het model en een
- * eigen YAML met omschrijving, privacylabels en tests. Het portaal schrijft nooit
- * naar main: de controle draait, iemand anders keurt goed, dan rolt het uit.
- * Zonder token voor GitHub geeft het portaal de bestanden terug om zelf in te zetten.
+ * Een voorstel is een pull request met twee bestanden in de repository van de gemeente
+ * (DF-ADR-032): de SQL van het model en een eigen YAML met omschrijving, privacylabels
+ * en tests. Het portaal schrijft nooit naar de hoofdtak: de controle draait, iemand
+ * anders keurt goed, dan zet de beheerder het op het platform. Zonder token geeft het
+ * portaal de bestanden terug om zelf in te zetten.
  */
 import type { FastifyInstance } from "fastify";
 import { readFile } from "node:fs/promises";
@@ -13,6 +14,7 @@ import { AppFout } from "../app.js";
 import { vereis } from "../toegang.js";
 import { schrijfAudit } from "../audit.js";
 import { eigenWerkplek, wijzigWerkplek } from "./werkplekken.js";
+import { Codebron, leesInstelling, NAAM as AANBIEDER, type Controle, type PR } from "../codebron.js";
 
 const NAAM = /^[a-z][a-z0-9_]{2,40}$/;
 const KOLOM = /^[a-z_][a-z0-9_]*$/;
@@ -78,48 +80,39 @@ export function maakDataproduct(v: Voorstel, bronnen: Map<string, { kolommen: st
   return { sql, yml };
 }
 
-interface PR { nummer: number; titel: string; door: string; url: string; concept: boolean; bijgewerkt: string; controle: string | null }
+/** De repository van de gemeente als aanbieder; null als er geen is ingesteld. */
+export async function codebron(app: FastifyInstance): Promise<Codebron | null> {
+  const d = app.diensten;
+  const i = await leesInstelling(d.pool, d.config, d.sleutels);
+  if (!i) return null;
+  return new Codebron(i, d.config.forgejo ? { publiek: d.config.forgejo.url, intern: d.config.forgejo.intern } : null, d.haal ?? fetch);
+}
 
 export async function ontwikkelenRoutes(app: FastifyInstance): Promise<void> {
   const d = app.diensten;
-  const gh = async <T>(pad: string, init: RequestInit = {}): Promise<T> => {
-    const r = await fetch(`https://api.github.com/repos/${d.config.github.repo}${pad}`, {
-      ...init,
-      headers: { accept: "application/vnd.github+json", "user-agent": "datafundament-portaal", "x-github-api-version": "2022-11-28",
-        ...(d.config.github.token ? { authorization: `Bearer ${d.config.github.token}` } : {}), ...(init.headers ?? {}) },
-    });
-    if (!r.ok) throw new AppFout(502, "github", `GitHub antwoordde ${r.status}: ${(await r.text()).slice(0, 200)}`);
-    return r.json() as Promise<T>;
-  };
 
-  let bewaard: { tot: number; prs: PR[]; main: string | null } | null = null;
+  let bewaard: { tot: number; sleutel: string; prs: PR[]; main: Controle } | null = null;
   app.get("/api/ontwikkelen", async (req) => {
     vereis(req, "ontwikkelen");
     const p = req.persoon!;
     const werkplek = await eigenWerkplek(app, p.id, p.email);
+    const cb = await codebron(app);
     let fout: string | null = null;
-    if (!bewaard || bewaard.tot < Date.now()) {
+    const sleutel = cb ? `${cb.i.soort} ${cb.i.webUrl} ${cb.i.tak}` : "";
+    if (cb && (!bewaard || bewaard.tot < Date.now() || bewaard.sleutel !== sleutel)) {
       try {
-        const lijst = await gh<{ number: number; title: string; user: { login: string }; html_url: string; draft: boolean; updated_at: string; head: { sha: string } }[]>(
-          "/pulls?state=open&per_page=10&sort=updated&direction=desc");
-        const controle = async (sha: string) => {
-          const c = await gh<{ check_runs: { status: string; conclusion: string | null }[] }>(`/commits/${sha}/check-runs?per_page=20`).catch(() => null);
-          if (!c || !c.check_runs.length) return null;
-          if (c.check_runs.some((x) => x.status !== "completed")) return "bezig";
-          return c.check_runs.every((x) => ["success", "skipped", "neutral"].includes(x.conclusion ?? "")) ? "goed" : "fout";
-        };
-        const prs = await Promise.all(lijst.map(async (x) => ({
-          nummer: x.number, titel: x.title, door: x.user.login, url: x.html_url, concept: x.draft, bijgewerkt: x.updated_at, controle: await controle(x.head.sha),
-        })));
-        const main = await gh<{ sha: string }>("/commits/main").then((c) => controle(c.sha)).catch(() => null);
-        bewaard = { tot: Date.now() + 2 * 60_000, prs, main };
+        const prs = await cb.prs();
+        const main = await cb.hoofdtak().then((sha) => cb.controle(sha)).catch(() => null);
+        bewaard = { tot: Date.now() + 2 * 60_000, sleutel, prs, main };
       } catch (e) {
-        fout = e instanceof AppFout ? e.message : "GitHub is niet bereikbaar.";
+        fout = e instanceof AppFout ? e.message : `${AANBIEDER[cb.i.soort]} is niet bereikbaar.`;
       }
     }
+    const geldig = bewaard?.sleutel === sleutel ? bewaard : null;
     return {
-      werkplaatsUrl: d.config.werkplaats?.url || null, werkplek, inactiefNaMin: d.config.werkplaats?.inactiefNaMin ?? 20, repo: `https://github.com/${d.config.github.repo}`,
-      kanVoorstellen: !!d.config.github.token, prs: bewaard?.prs ?? [], main: bewaard?.main ?? null, fout,
+      werkplaatsUrl: d.config.werkplaats?.url || null, werkplek, inactiefNaMin: d.config.werkplaats?.inactiefNaMin ?? 20,
+      repo: cb ? { soort: cb.i.soort, naam: AANBIEDER[cb.i.soort], url: cb.i.webUrl, tak: cb.i.tak } : null,
+      kanVoorstellen: !!cb?.i.token, prs: geldig?.prs ?? [], main: geldig?.main ?? null, fout,
     };
   });
 
@@ -176,26 +169,18 @@ export async function ontwikkelenRoutes(app: FastifyInstance): Promise<void> {
     const bronnen = await basis();
     if (bronnen.has(`dataproduct.${v.naam}`)) throw new AppFout(409, "bestaat", `Er is al een dataproduct ${v.naam}.`);
     const { sql, yml } = maakDataproduct(v, bronnen);
-    const bestanden = { [`transformatie/models/dataproduct/${v.naam}.sql`]: sql, [`transformatie/models/dataproduct/${v.naam}.yml`]: yml };
+    // In de repository van de gemeente (DF-ADR-032), niet in die van het platform.
+    const bestanden = { [`dbt/models/dataproduct/${v.naam}.sql`]: sql, [`dbt/models/dataproduct/${v.naam}.yml`]: yml };
     if (!b.indienen) return { bestanden };
-    if (!d.config.github.token) throw new AppFout(409, "geen-token", "Het portaal kan (nog) geen pull request maken: er is geen token voor GitHub. Zet de bestanden in je Werkplaats.");
-
-    const tak = `dataproduct/${v.naam}`;
-    const main = await gh<{ object: { sha: string } }>("/git/ref/heads/main");
-    await gh("/git/refs", { method: "POST", body: JSON.stringify({ ref: `refs/heads/${tak}`, sha: main.object.sha }) });
-    for (const [pad, inhoud] of Object.entries(bestanden)) {
-      await gh(`/contents/${pad}`, { method: "PUT", body: JSON.stringify({
-        message: `Nieuw dataproduct ${v.naam}: ${pad.split("/").at(-1)}`, branch: tak, content: Buffer.from(inhoud).toString("base64"),
-        committer: { name: "Portaal Datafundament", email: "portaal@datafundament.invalid" }, author: { name: p.naam, email: p.email },
-      }) });
-    }
-    const pr = await gh<{ number: number; html_url: string }>("/pulls", { method: "POST", body: JSON.stringify({
-      title: `Nieuw dataproduct: ${v.naam}`, head: tak, base: "main", draft: true,
-      body: `Voorgesteld door ${p.naam} via het portaal (Ontwikkelen → Nieuw dataproduct, DF-ADR-028).\n\n> ${v.omschrijving.trim()}\n\nBasis: \`${v.bron}\`. De controle draait dbt build op testdata. Na goedkeuring door een tweede persoon samenvoegen en uitrollen; daarna staat het onder Dataproducten en kan toegang worden aangevraagd.`,
-    }) });
+    const cb = await codebron(app);
+    if (!cb?.i.token) throw new AppFout(409, "geen-token", "Het portaal kan (nog) geen pull request maken: er is geen token voor de repository van de gemeente. Zet de bestanden in je Werkplaats.");
+    const pr = await cb.voorstel({
+      tak: `dataproduct/${v.naam}`, bestanden, titel: `Nieuw dataproduct: ${v.naam}`, auteur: { naam: p.naam, email: p.email },
+      tekst: `Voorgesteld door ${p.naam} via het portaal (Ontwikkelen → Nieuw dataproduct).\n\n> ${v.omschrijving.trim()}\n\nBasis: \`${v.bron}\`. De controle draait dbt build op testdata. Na goedkeuring door een tweede persoon samenvoegen; daarna zet de beheerder het op het platform met "Bijwerken vanaf main".`,
+    });
     bewaard = null;
-    await schrijfAudit(d.pool, { account: p.id, actie: "dataproduct.voorgesteld", doel: v.naam, ip: req.ip, resultaat: "ok", details: { pr: pr.number, bron: v.bron } });
+    await schrijfAudit(d.pool, { account: p.id, actie: "dataproduct.voorgesteld", doel: v.naam, ip: req.ip, resultaat: "ok", details: { pr: pr.nummer, bron: v.bron, repository: cb.i.webUrl } });
     antwoord.code(201);
-    return { bestanden, pr: { nummer: pr.number, url: pr.html_url } };
+    return { bestanden, pr };
   });
 }

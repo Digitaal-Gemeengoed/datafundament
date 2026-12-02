@@ -30,6 +30,11 @@ for n in DB_WACHTWOORD LK_DB_WACHTWOORD DAGSTER_DB_WACHTWOORD DWH_SCHRIJVER_WACH
   vul_aan "$n" "$(geheim 24)"
 done
 vul_aan LK_SLEUTEL "$(geheim 32)"
+# Forgejo (DF-ADR-032): database, sleutels, en het geheim van de runner (40 hexadecimale tekens).
+vul_aan FORGEJO_DB_WACHTWOORD "$(geheim 24)"
+vul_aan FORGEJO_GEHEIM "$(geheim 32)"
+vul_aan FORGEJO_INTERN_TOKEN "$(geheim 32)"
+vul_aan FORGEJO_RUNNER_GEHEIM "$(geheim 20)"
 vul_aan PORTAAL_ADMIN_GEHEIM "$(geheim 32)"
 # Trino levert elke datavraag af bij het portaal, met dit token (DF-ADR-016).
 vul_aan DATAVRAGEN_TOKEN "$(geheim 32)"
@@ -154,8 +159,14 @@ else
 fi
 
 meld "Images ophalen en de code bouwen (eerste keer: een paar minuten)"
+# De eigen inhoud van de gemeente (DF-ADR-032) hoort in het image van het werk.
+install -d -m 750 -o root -g 1000 inhoud runner
+"$DF_REPO/server/inhoud.sh" --alleen-ophalen || waarschuw "De eigen inhoud kon niet worden opgehaald; het platform bouwt zonder."
 docker compose build -q werk portaal-migreer
-docker compose pull -q --ignore-buildable db garage lakekeeper lakekeeper-migratie trino caddy keycloak \
+# De runner van Forgejo bouwt op het image van een werkplek (DF-ADR-032).
+docker compose --profile bouw build -q werkplaats-beeld
+docker compose build -q forgejo-runner
+docker compose pull -q --ignore-buildable db garage lakekeeper lakekeeper-migratie trino caddy keycloak forgejo \
   zoekindex openmetadata openmetadata-migratie poort openfga
 ok "Klaar"
 
@@ -186,6 +197,7 @@ psql_beheer -c "GRANT CONNECT ON DATABASE df_portaal TO df_portaal, df_portaal_a
 rol kluis "$(waarde KLUIS_DB_WACHTWOORD)";          database kluis kluis
 rol openmetadata "$(waarde OM_DB_WACHTWOORD)";       database openmetadata openmetadata
 rol openfga "$(waarde OPENFGA_DB_WACHTWOORD)";         database openfga openfga
+rol forgejo "$(waarde FORGEJO_DB_WACHTWOORD)";         database forgejo forgejo
 psql_beheer -c "ALTER ROLE openmetadata SET work_mem = '10MB'"
 ok "Databases voor Keycloak, het portaal, de kluis, OpenMetadata en OpenFGA"
 
@@ -252,7 +264,7 @@ wacht_op_keycloak
 # Keycloak: de eerste keer met de vraag om een gebruiker, daarna alleen de instellingen.
 # Zet ook de clients en geheimen voor Lakekeeper (DF-ADR-019) en start wat ze nodig heeft opnieuw.
 if [ -z "$(waarde PORTAAL_OIDC_GEHEIM)" ] || [ -z "$(waarde OM_OIDC_GEHEIM)" ] || [ -z "$(waarde TRINO_OIDC_GEHEIM)" ] \
-   || [ -z "$(waarde POORT_OIDC_GEHEIM)" ] || [ -z "$(waarde LK_WERK_GEHEIM)" ]; then
+   || [ -z "$(waarde POORT_OIDC_GEHEIM)" ] || [ -z "$(waarde LK_WERK_GEHEIM)" ] || [ -z "$(waarde GIT_OIDC_GEHEIM)" ]; then
   "$DF_REPO/server/keycloak.sh"
 else
   "$DF_REPO/server/keycloak.sh" --stil
@@ -293,14 +305,16 @@ wacht_op_keycloak
 runs_afmelden
 docker compose restart trino openmetadata poort poort-werkplaats werk dagster-daemon dagster-webserver >/dev/null
 # De werkplekken van wie het recht 'ontwikkelen' heeft (DF-ADR-028).
+meld "Forgejo: de Git-server van de gemeente (DF-ADR-032)"
+"$DF_REPO/server/git.sh" || waarschuw "Forgejo is niet (helemaal) ingericht; draai later: sudo ./server/git.sh"
 "$DF_REPO/server/werkplaats.sh"
 # De beheerdienst: voert uit wat het portaal (pagina Werkplaatsen) wil, en meldt elke
 # minuut de stand terug (DF-ADR-029).
-for u in df-werkplaats.service df-werkplaats.path df-werkplaats.timer; do
+for u in df-werkplaats.service df-werkplaats.path df-werkplaats.timer df-inhoud.service df-inhoud.path; do
   sed "s#@DF_REPO@#$DF_REPO#g" "$DF_REPO/server/systemd/$u" > "/etc/systemd/system/$u"
 done
 systemctl daemon-reload
-systemctl enable --now df-werkplaats.path df-werkplaats.timer >/dev/null 2>&1
+systemctl enable --now df-werkplaats.path df-werkplaats.timer df-inhoud.path >/dev/null 2>&1
 ok "Beheerdienst van de Werkplaats (df-werkplaats) actief"
 ok "Alles draait. Caddy haalt bij de eerste aanvraag per naam een certificaat op."
 
@@ -314,6 +328,7 @@ cat <<EOF
   Lakekeeper:   https://catalogus.$D/ui/
   Trino:        https://trino.$D/ui/   (inloggen via Keycloak)
   Werkplaats:   https://werkplaats.$D/   (VS Code in de browser; werkplekken beheren in het portaal: Werkplaatsen)
+  Git:          https://git.$D/gemeente/inhoud   (eigen inhoud van de gemeente; Forgejo, inloggen via Keycloak)
                 JDBC: jdbc:trino://trino.$D:443?SSL=true&externalAuthentication=true
 
   Alles logt in via Keycloak. Dagster en de catalogus alleen met het recht

@@ -63,6 +63,8 @@ export interface Diensten {
   landing?: import("./s3.js").S3 | null;
   /** De stand van de simulatie in de bron (DF-ADR-031); null als dat niet is ingesteld. */
   simulatie?: { stand(): Promise<import("./simulatie.js").SimStand> } | null;
+  /** fetch naar Forgejo, GitHub of Bitbucket (DF-ADR-032); in tests vervangen. */
+  haal?: typeof fetch;
 }
 
 export type DienstenInvoer = Omit<Diensten, "sleutels" | "nu" | "mailer" | "oidc" | "koppelingen" | "keycloak"> & Partial<Pick<Diensten, "nu" | "mailer" | "oidc" | "koppelingen" | "keycloak">>;

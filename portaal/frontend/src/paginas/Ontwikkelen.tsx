@@ -9,7 +9,7 @@ import { foutTekst, MeldingVak, relatief, useLaden, type Melding } from "./gedee
 import { ToestandLabel, useVerversen, type Toestand } from "./Werkplaatsen";
 
 interface PR { nummer: number; titel: string; door: string; url: string; concept: boolean; bijgewerkt: string; controle: "goed" | "fout" | "bezig" | null }
-interface Stand { werkplaatsUrl: string | null; werkplek: { toestand: Toestand; activiteit: string | null } | null; inactiefNaMin?: number; repo: string; kanVoorstellen: boolean; prs: PR[]; main: PR["controle"]; fout: string | null }
+interface Stand { werkplaatsUrl: string | null; werkplek: { toestand: Toestand; activiteit: string | null } | null; inactiefNaMin?: number; repo: { soort: string; naam: string; url: string; tak: string } | null; kanVoorstellen: boolean; prs: PR[]; main: PR["controle"]; fout: string | null }
 interface Model { naam: string; omschrijving: string; kolommen: { naam: string; privacy: string | null }[] }
 
 function Controle({ c }: { c: PR["controle"] }) {
@@ -57,7 +57,9 @@ export function Ontwikkelen() {
                   {s.data.werkplek.toestand === "starten" && <Paragraph className="ab-klein">{t("owStartUitleg")}</Paragraph>}
                 </>
               ) : <Paragraph className="ab-klein"><strong>{t("owNogGeenWerkplek")}</strong></Paragraph>}
-              <Paragraph className="ab-klein">{t("owLokaal")} <a href={s.data.repo} target="_blank" rel="noreferrer">{s.data.repo.replace("https://", "")}</a></Paragraph>
+              {s.data.repo
+                ? <Paragraph className="ab-klein">{t("owRepo")} <a href={s.data.repo.url} target="_blank" rel="noreferrer">{s.data.repo.url.replace("https://", "")}</a> ({s.data.repo.naam}, {t("owTak")} {s.data.repo.tak})</Paragraph>
+                : <Paragraph className="ab-klein">{t("owGeenRepo")}</Paragraph>}
             </section>
             <section className="ow-kaart">
               <Heading2>{t("owNieuwDataproduct")}</Heading2>

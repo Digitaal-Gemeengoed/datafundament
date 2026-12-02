@@ -78,7 +78,10 @@ export interface Config {
   poortPad: string | null;
   /** De Werkplaats (DF-ADR-028): lijst voor de poort, de werkplekken die er zijn, het adres, en GitHub. */
   werkplaats: { lijstPad: string; gewenstPad: string; standPad: string; url: string; inactiefNaMin: number } | null;
-  github: { repo: string; token: string | null };
+  /** Forgejo op het platform (DF-ADR-032): de standaard voor de eigen inhoud; null als het er niet is. */
+  forgejo: { url: string; intern: string; token: string | null } | null;
+  /** Waar het portaal repo.json en het token voor server/inhoud.sh schrijft (DF-ADR-032). */
+  inhoudMap: string | null;
   /**
    * Het token waarmee Trino zijn gebeurtenissen aflevert op de interne poort
    * (DF-ADR-016). Zonder token luistert de ontvanger niet.
@@ -159,7 +162,10 @@ export function leesConfig(env: NodeJS.ProcessEnv = process.env): Config {
           standPad: env.WERKPLEKKEN_STAND_PAD ?? env.WERKPLAATS_PAD.replace(/[^/]*$/, "werkplekken-stand.json"),
           url: env.WERKPLAATS_URL ?? "", inactiefNaMin: Number(env.WERKPLAATS_INACTIEF_MIN ?? 20) }
       : null,
-    github: { repo: env.GITHUB_REPO ?? "Digitaal-Gemeengoed/datafundament", token: env.GITHUB_PORTAAL_TOKEN || null },
+    forgejo: env.FORGEJO_URL
+      ? { url: env.FORGEJO_URL.replace(/\/$/, ""), intern: (env.FORGEJO_INTERN_URL ?? env.FORGEJO_URL).replace(/\/$/, ""), token: env.FORGEJO_PORTAAL_TOKEN || null }
+      : null,
+    inhoudMap: env.INHOUD_MAP || null,
     datavragen: env.DATAVRAGEN_TOKEN
       ? { token: geheim(env, "DATAVRAGEN_TOKEN", 32), poort: Number(env.DATAVRAGEN_POORT ?? 4301) }
       : null,

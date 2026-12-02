@@ -839,3 +839,4 @@ a.ab-getalkaart:hover { border-color: var(--ab-blauw); box-shadow: 0 4px 12px rg
 .sim-twee { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
 .sim-tijd { white-space: nowrap; }
 .sim-waarde { text-align: end; }
+.rb-kaart { margin-top: 24px; }

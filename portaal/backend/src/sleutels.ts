@@ -10,7 +10,10 @@ export class Sleutels {
   private readonly totp: Buffer;
   private readonly inlog: Buffer;
 
+  private readonly basis: string;
+
   constructor(adminSecret: string) {
+    this.basis = adminSecret;
     const afleiden = (doel: string) => Buffer.from(hkdfSync("sha256", adminSecret, "df-portaal", doel, 32));
     this.sessie = afleiden("sessietoken");
     this.poging = afleiden("pogingen");
@@ -39,6 +42,26 @@ export class Sleutels {
     c.setAAD(Buffer.from("df-portaal/totp/v1"));
     const ct = Buffer.concat([c.update(geheim), c.final()]);
     return Buffer.concat([iv, c.getAuthTag(), ct]);
+  }
+
+  /** AES-256-GCM voor andere geheimen, met een eigen sleutel per doel (zoals het token van de repository). */
+  versleutel(doel: string, data: Buffer): Buffer {
+    const iv = randomBytes(12);
+    const c = createCipheriv("aes-256-gcm", this.geheimSleutel(doel), iv);
+    c.setAAD(Buffer.from(`df-portaal/${doel}/v1`));
+    const ct = Buffer.concat([c.update(data), c.final()]);
+    return Buffer.concat([iv, c.getAuthTag(), ct]);
+  }
+
+  ontsleutel(doel: string, blob: Buffer): Buffer {
+    const d = createDecipheriv("aes-256-gcm", this.geheimSleutel(doel), blob.subarray(0, 12));
+    d.setAAD(Buffer.from(`df-portaal/${doel}/v1`));
+    d.setAuthTag(blob.subarray(12, 28));
+    return Buffer.concat([d.update(blob.subarray(28)), d.final()]);
+  }
+
+  private geheimSleutel(doel: string): Buffer {
+    return Buffer.from(hkdfSync("sha256", this.basis, "df-portaal", `geheim:${doel}`, 32));
   }
 
   ontsleutelTotp(blob: Buffer): Buffer {

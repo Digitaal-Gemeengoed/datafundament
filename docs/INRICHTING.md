@@ -281,7 +281,7 @@ In `compose/.env`, optioneel:
 
 Na een nieuwe versie van het image (map `werkplaats/`): `sudo ./server/werkplaats.sh`.
 
-Optioneel, om vanuit het portaal pull requests te maken: een fine-grained token in GitHub met alleen deze repo en de rechten *Contents* en *Pull requests* (lezen en schrijven). Zet hem in `compose/.env` als `GITHUB_PORTAAL_TOKEN=...` en herstart het portaal.
+De eigen inhoud van de gemeente (dataproducten, eigen modellen, testdata) staat niet in deze repository maar in een eigen, privé repository (DF-ADR-032). Standaard is dat Forgejo op het platform: `https://git.<domein>/gemeente/inhoud`. Het installatiescript richt Forgejo in (`server/git.sh`); de DNS-naam `git` moet daarvoor naar dfc wijzen. Een andere repository (GitHub of Bitbucket) stel je in het portaal in, onder Werkplaatsen → Repository van de gemeente. Na het samenvoegen van een pull request zet je het op het platform met **Bijwerken vanaf de hoofdtak** (of `sudo ./server/inhoud.sh`).
 
 Lokaal werken kan ook: open de repo in VS Code met de extensie Dev Containers, en gebruik `./ontwikkel.sh`.
 
