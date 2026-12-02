@@ -13,7 +13,18 @@ interface Bron {
   sleutel: string[]; bsn: string[]; weg: string[]; eigenaar?: string | null; eigenaar_email?: string | null;
   bestanden?: number; laatste_upload?: string | null; laatste_status?: string | null;
 }
-interface Lijst { bronnen: Bron[]; kanBeheren: boolean; kanUploaden: boolean; landing: boolean }
+interface VasteBron {
+  naam: string; omschrijving: string; soort: "database" | "api" | "bestand"; tabellen: string[]; vervangen: string[];
+  lagen: Record<string, string>; cdc: boolean; landing: string | null;
+  privacy: Record<string, { pseudoniem_voor: Record<string, string>; genest: string[] | null; weg: string[]; persoonsgebonden: boolean }>;
+}
+interface Lijst { bronnen: Bron[]; vasteBronnen?: VasteBron[]; kanBeheren: boolean; kanUploaden: boolean; landing: boolean }
+interface MapInhoud {
+  map: string; meer: boolean;
+  mappen: { pad: string; naam: string }[];
+  bestanden: { pad: string; naam: string; grootte: number; gewijzigd: string; oorspronkelijk?: string; door?: string; status?: Bestand["status"] }[];
+}
+type Keuze = { soort: "upload"; naam: string } | { soort: "vast"; naam: string } | { soort: "landing"; map: string } | null;
 interface Bestand {
   id: string; naam: string; formaat: string; grootte: number; sha256: string; kolommen: string[]; op: string;
   status: "wacht" | "ingelezen" | "fout" | "weg"; rijen: number | null; fout: string | null; verwerkt_op: string | null; door: string; eigen: boolean;
@@ -25,12 +36,23 @@ const mb = (n: number) => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024)
 /** Bronbestanden: bronnen beschrijven, bestanden aanleveren, zien wat ermee gebeurde (DF-ADR-027). */
 export function Bronbestanden() {
   const lijst = useLaden(() => api<Lijst>("GET", "/api/bronbestanden"));
-  const [gekozen, zetGekozen] = useState<string | null>(() => new URLSearchParams(location.search).get("bron"));
+  const [keuze, zetKeuze] = useState<Keuze>(() => {
+    const q = new URLSearchParams(location.search);
+    return q.get("bron") ? { soort: "upload", naam: q.get("bron")! } : q.get("vast") ? { soort: "vast", naam: q.get("vast")! }
+      : q.has("map") ? { soort: "landing", map: q.get("map") ?? "" } : null;
+  });
   const [bewerk, zetBewerk] = useState<Bron | "nieuw" | null>(null);
   const [m, zetM] = useState<Melding>(null);
-  const kies = (n: string | null) => { zetGekozen(n); zetBewerk(null); history.replaceState(null, "", n ? `?bron=${n}` : location.pathname); };
+  const kiesK = (k: Keuze) => {
+    zetKeuze(k); zetBewerk(null);
+    const q = !k ? "" : k.soort === "upload" ? `?bron=${k.naam}` : k.soort === "vast" ? `?vast=${k.naam}` : `?map=${encodeURIComponent(k.map)}`;
+    history.replaceState(null, "", q || location.pathname);
+  };
+  const kies = (n: string | null) => kiesK(n ? { soort: "upload", naam: n } : null);
+  const gekozen = keuze?.soort === "upload" ? keuze.naam : null;
   const data = lijst.data;
   const huidig = data?.bronnen.find((b) => b.naam === gekozen) ?? null;
+  const vast = keuze?.soort === "vast" ? data?.vasteBronnen?.find((b) => b.naam === keuze.naam) ?? null : null;
 
   return (
     <>
@@ -44,8 +66,9 @@ export function Bronbestanden() {
           <aside className="bb-bronnen" aria-label={t("bbBronnen")}>
             <div className="bb-bronnen-kop">
               <strong>{t("bbBronnen")}</strong>
-              {data.kanBeheren && <SecondaryActionButton onClick={() => { zetBewerk("nieuw"); zetGekozen(null); }}>{t("bbNieuw")}</SecondaryActionButton>}
+              {data.kanBeheren && <SecondaryActionButton onClick={() => { zetBewerk("nieuw"); zetKeuze(null); }}>{t("bbNieuw")}</SecondaryActionButton>}
             </div>
+            <div className="bb-groepkop">{t("bbUploadbronnen")}</div>
             {!data.bronnen.length && <Paragraph className="ab-klein">{data.kanBeheren ? t("bbNogGeenBeheer") : t("bbNogGeen")}</Paragraph>}
             <ul>
               {data.bronnen.map((b) => (
@@ -61,6 +84,30 @@ export function Bronbestanden() {
                 </li>
               ))}
             </ul>
+            {(data.vasteBronnen?.length ?? 0) > 0 && <div className="bb-groepkop">{t("bbVasteBronnen")}</div>}
+            <ul>
+              {(data.vasteBronnen ?? []).map((b) => (
+                <li key={b.naam}>
+                  <button type="button" className={`bb-bron${vast?.naam === b.naam ? " bb-aan" : ""}`} aria-current={vast?.naam === b.naam} onClick={() => kiesK({ soort: "vast", naam: b.naam })}>
+                    <span className="bb-bron-titel">{b.naam === "pdok" ? "PDOK / CBS" : b.naam.toUpperCase()}</span>
+                    <span className="ab-klein ab-grijs">{t(`bbSoort_${b.soort}` as Parameters<typeof t>[0])} · {b.tabellen.length + b.vervangen.length} {b.tabellen.length + b.vervangen.length === 1 ? t("hkTabel") : t("tabellen").toLowerCase()}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+            {data.landing && (
+              <>
+                <div className="bb-groepkop">{t("bbOpslag")}</div>
+                <ul>
+                  <li>
+                    <button type="button" className={`bb-bron${keuze?.soort === "landing" ? " bb-aan" : ""}`} onClick={() => kiesK({ soort: "landing", map: "" })}>
+                      <span className="bb-bron-titel">{t("bbLanding")}</span>
+                      <span className="ab-klein ab-grijs">{t("bbLandingUitleg")}</span>
+                    </button>
+                  </li>
+                </ul>
+              </>
+            )}
           </aside>
           <section className="bb-werk">
             {bewerk && (
@@ -72,7 +119,9 @@ export function Bronbestanden() {
               <BronDetails naam={huidig.naam} kanBeheren={data.kanBeheren} kanUploaden={data.kanUploaden && data.landing}
                 bewerk={(b) => zetBewerk(b)} gewijzigd={() => lijst.herlaad()} />
             )}
-            {!bewerk && !huidig && data.bronnen.length > 0 && <Paragraph className="ab-klein">{t("bbKies")}</Paragraph>}
+            {!bewerk && vast && <VasteBronDetails b={vast} landing={data.landing} />}
+            {!bewerk && keuze?.soort === "landing" && <Verkenner map={keuze.map} wissel={(map) => kiesK({ soort: "landing", map })} />}
+            {!bewerk && !keuze && <Paragraph className="ab-klein">{t("bbKies")}</Paragraph>}
           </section>
         </div>
       )}
@@ -239,5 +288,85 @@ function BronFormulier({ bron, klaar, annuleer }: { bron: Bron | null; klaar: (n
         <SecondaryActionButton type="button" onClick={annuleer}>{t("annuleren")}</SecondaryActionButton>
       </div>
     </form>
+  );
+}
+
+/** Een vaste bron: alleen te bekijken. Bij een bestandsbron (belastingen) ook de bestanden in de landing. */
+function VasteBronDetails({ b, landing }: { b: VasteBron; landing: boolean }) {
+  const [map, zetMap] = useState<string | null>(b.landing);
+  return (
+    <>
+      <div className="bb-kop"><Heading2>{b.naam === "pdok" ? "PDOK / CBS" : b.naam.toUpperCase()}</Heading2></div>
+      <Paragraph>{b.omschrijving}</Paragraph>
+      <dl className="bb-eigenschappen ab-klein">
+        <dt>{t("bbHoe")}</dt><dd>{t(`hkBronSoort_${b.soort}` as Parameters<typeof t>[0])}{b.cdc ? ` ${t("hkCdc")}` : ""}</dd>
+        <dt>{t("bbLagen")}</dt><dd>{Object.keys(b.lagen).map((l, i) => <span key={l}>{i > 0 && ", "}<span className="ab-mono">{l}</span></span>)} · <L naar="/datamodel?tab=herkomst">{t("dmTabHerkomst")}</L></dd>
+        <dt>{t("tabellen")}</dt><dd className="ab-mono">{[...b.tabellen, ...b.vervangen].join(", ")}</dd>
+        <dt>{t("bbBsn")}</dt>
+        <dd>{Object.keys(b.privacy).length === 0 ? t("bbGeen") : Object.entries(b.privacy).map(([tabel, p]) => (
+          <div key={tabel}><span className="ab-mono">{tabel === "*" ? t("hkAlleTabellen") : tabel}</span>: {Object.entries(p.pseudoniem_voor).map(([v, n]) => `${v} → ${n}`).join(", ") || (p.genest ? `${p.genest.join(".")} → pseudoniem` : "—")}
+            {p.weg.length > 0 && <> · {t("bbWeg").toLowerCase()}: <span className="ab-mono">{p.weg.join(", ")}</span></>}</div>
+        ))}</dd>
+      </dl>
+      <Paragraph className="ab-klein">{t("bbVastUitleg")}</Paragraph>
+      {b.landing && landing && map !== null && (
+        <>
+          <Heading2>{t("bbBestandenInLanding")}</Heading2>
+          <Verkenner map={map} wissel={zetMap} wortel={b.landing} />
+        </>
+      )}
+    </>
+  );
+}
+
+/** De verkenner over de landingsbucket: mappen en bestanden, zoals in de verkenner van Digitaal Gemeengoed. */
+function Verkenner({ map, wissel, wortel = "" }: { map: string; wissel: (map: string) => void; wortel?: string }) {
+  const d = useLaden(() => api<MapInhoud>("GET", `/api/landing?map=${encodeURIComponent(map)}`), [map]);
+  const delen = map.slice(wortel.length).split("/").filter(Boolean);
+  return (
+    <div className="bb-verkenner">
+      <nav className="bb-kruimels ab-klein" aria-label={t("bbPad")}>
+        <button type="button" className="ab-linkknop" onClick={() => wissel(wortel)}>{wortel ? wortel.replace(/\/$/, "") : "landing"}</button>
+        {delen.map((x, i) => (
+          <span key={i}> / <button type="button" className="ab-linkknop" onClick={() => wissel(wortel + delen.slice(0, i + 1).join("/") + "/")}>{x}</button></span>
+        ))}
+      </nav>
+      {d.fout && <Alert type="error"><Paragraph>{d.fout}</Paragraph></Alert>}
+      {!d.data && !d.fout && <Paragraph className="ab-klein">{t("laden")}</Paragraph>}
+      {d.data && (
+        <div className="ab-tabel">
+          <Table>
+            <TableHeader><TableRow>
+              <TableHeaderCell>{t("naam")}</TableHeaderCell><TableHeaderCell>{t("bbGrootte")}</TableHeaderCell>
+              <TableHeaderCell>{t("bbGewijzigd")}</TableHeaderCell><TableHeaderCell>{t("bbRegister")}</TableHeaderCell>
+            </TableRow></TableHeader>
+            <TableBody>
+              {map !== wortel && (
+                <TableRow><TableCell colSpan={4}>
+                  <button type="button" className="ab-linkknop bb-map" onClick={() => wissel(map.replace(/[^/]+\/$/, ""))}>{t("bbOmhoog")}</button>
+                </TableCell></TableRow>
+              )}
+              {d.data.mappen.map((x) => (
+                <TableRow key={x.pad}><TableCell colSpan={4}>
+                  <button type="button" className="ab-linkknop bb-map" onClick={() => wissel(x.pad)}><span className="bb-icoon bb-icoon-map" aria-hidden="true" />{x.naam}</button>
+                </TableCell></TableRow>
+              ))}
+              {d.data.bestanden.map((x) => (
+                <TableRow key={x.pad}>
+                  <TableCell className="bb-naam"><span className="bb-icoon bb-icoon-bestand" aria-hidden="true" />{x.oorspronkelijk ?? x.naam}
+                    {x.oorspronkelijk && <div className="ab-klein ab-grijs ab-mono">{x.naam}</div>}</TableCell>
+                  <TableCell className="ab-klein">{mb(x.grootte)}</TableCell>
+                  <TableCell className="ab-klein" title={x.gewijzigd}>{x.gewijzigd ? relatief(x.gewijzigd) : "—"}</TableCell>
+                  <TableCell className="ab-klein">{x.door ? <>{x.door} {x.status && <StatusLabel s={x.status} />}</> : "—"}</TableCell>
+                </TableRow>
+              ))}
+              {!d.data.mappen.length && !d.data.bestanden.length && <TableRow><TableCell colSpan={4} className="ab-klein">{t("bbLeeg")}</TableCell></TableRow>}
+            </TableBody>
+          </Table>
+          {d.data.meer && <Paragraph className="ab-klein">{t("bbMeer")}</Paragraph>}
+        </div>
+      )}
+      <Paragraph className="ab-klein">{t("bbVerkennerUitleg")}</Paragraph>
+    </div>
   );
 }

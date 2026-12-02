@@ -19,6 +19,7 @@ import { Transform } from "node:stream";
 import { AppFout } from "../app.js";
 import { schrijfAudit } from "../audit.js";
 import type { Recht } from "../persoon.js";
+import { readFile } from "node:fs/promises";
 
 const BUCKET = "landing";
 const MAP = "bestanden";
@@ -113,7 +114,14 @@ export async function bronbestandenRoutes(app: FastifyInstance): Promise<void> {
               (SELECT max(op) FROM bronbestanden f WHERE f.bron = b.naam AND f.status <> 'weg') AS laatste_upload,
               (SELECT status FROM bronbestanden f WHERE f.bron = b.naam AND f.status <> 'weg' ORDER BY op DESC LIMIT 1) AS laatste_status
          FROM bestandsbronnen b LEFT JOIN accounts e ON e.id = b.eigenaar ORDER BY b.titel`);
-    return { bronnen: r.rows, kanBeheren: req.persoon!.rechten.has("bronnen.beheren"), kanUploaden: req.persoon!.rechten.has("bronnen.uploaden"), landing: !!d.landing };
+    // De vaste bronnen (database, API, nachtelijk bestand) uit de beschrijving die het werk schrijft:
+    // alleen te bekijken, zodat de verkenner het hele aanbod toont.
+    const beschrijving = await readFile(d.config.ingestieBeschrijving, "utf8").then(JSON.parse).catch(() => null) as
+      { bronnen?: Record<string, { soort: string }> } | null;
+    const vasteBronnen = Object.entries(beschrijving?.bronnen ?? {})
+      .filter(([, b]) => b.soort !== "upload")
+      .map(([naam, b]) => ({ naam, ...b }));
+    return { bronnen: r.rows, vasteBronnen, kanBeheren: req.persoon!.rechten.has("bronnen.beheren"), kanUploaden: req.persoon!.rechten.has("bronnen.uploaden"), landing: !!d.landing };
   });
 
   app.post("/api/bronbestanden", async (req, antwoord) => {
@@ -223,6 +231,37 @@ export async function bronbestandenRoutes(app: FastifyInstance): Promise<void> {
         await rm(map, { recursive: true, force: true });
       }
     });
+
+  /**
+   * De verkenner over de landingsbucket: wat er in een map staat. Alleen namen,
+   * groottes en tijden; de inhoud kan BSN's bevatten en is hier niet te openen.
+   * Bij geüploade bestanden staan de oorspronkelijke naam en wie het aanleverde.
+   */
+  app.get<{ Querystring: { map?: string } }>("/api/landing", async (req) => {
+    magEen(req, "bronnen.uploaden", "bronnen.beheren");
+    let map = String(req.query.map ?? "").replace(/^\/+/, "");
+    if (map && !map.endsWith("/")) map += "/";
+    if (map.split("/").some((x) => x === ".." || x === ".") || map.length > 500) throw new AppFout(400, "map", "Ongeldige map.");
+    const inhoud = await landing().inhoud(BUCKET, map);
+    const ids = inhoud.bestanden.map((b) => /^bestanden\/[^/]+\/nieuw\/([0-9a-f-]{36})\.(csv|xlsx)$/.exec(b.sleutel)?.[1]).filter((x): x is string => !!x);
+    const register = new Map<string, { naam: string; door: string; status: string }>();
+    if (ids.length) {
+      const r = await d.pool.query(
+        `SELECT f.id, f.naam, a.email AS door, f.status FROM bronbestanden f JOIN accounts a ON a.id = f.door WHERE f.id = ANY($1::uuid[])`, [ids]);
+      for (const x of r.rows) register.set(x.id, x);
+    }
+    return {
+      map,
+      mappen: inhoud.mappen.map((m) => ({ pad: m, naam: m.slice(map.length).replace(/\/$/, "") })),
+      bestanden: inhoud.bestanden.map((b) => {
+        const id = /\/nieuw\/([0-9a-f-]{36})\./.exec(b.sleutel)?.[1];
+        const reg = id ? register.get(id) : undefined;
+        return { pad: b.sleutel, naam: b.sleutel.slice(map.length), grootte: b.grootte, gewijzigd: b.gewijzigd,
+          ...(reg ? { oorspronkelijk: reg.naam, door: reg.door, status: reg.status } : {}) };
+      }),
+      meer: inhoud.meer,
+    };
+  });
 
   /** Een bestand dat nog niet is ingelezen, terugtrekken: uit de landing, in het register 'weg'. */
   app.delete<{ Params: { naam: string; id: string } }>("/api/bronbestanden/:naam/bestanden/:id", async (req) => {

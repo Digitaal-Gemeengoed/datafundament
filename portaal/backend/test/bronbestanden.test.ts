@@ -29,6 +29,12 @@ const nepS3 = {
   },
   async lees(b: string, k: string) { return opslag.get(`${b}/${k}`) ?? null; },
   async wis(b: string, k: string) { opslag.delete(`${b}/${k}`); },
+  async inhoud(b: string, map: string) {
+    const onder = [...opslag.keys()].filter((k) => k.startsWith(`${b}/${map}`)).map((k) => k.slice(b.length + 1));
+    const mappen = [...new Set(onder.map((k) => k.slice(map.length)).filter((r) => r.includes("/")).map((r) => map + r.split("/")[0] + "/"))];
+    const bestanden = onder.filter((k) => !k.slice(map.length).includes("/")).map((k) => ({ sleutel: k, grootte: opslag.get(`${b}/${k}`)!.length, gewijzigd: "2026-12-02T10:00:00Z" }));
+    return { mappen, bestanden, meer: false };
+  },
   async lijst(b: string, v: string) { return [...opslag.keys()].filter((k) => k.startsWith(`${b}/${v}`)).map((k) => k.slice(b.length + 1)); },
 } as unknown as S3;
 
@@ -131,4 +137,19 @@ test("uploaden: controle vooraf, register met SHA-256, status uit de landing", a
   assert.deepEqual([lijst.bronnen[0].naam, lijst.bronnen[0].bestanden, lijst.kanBeheren], ["mantelzorg", 1, false]);
   const audit = (await pool.query(`SELECT actie FROM audit WHERE actie ~ '^(bestandsbron|bronbestand)[.]' ORDER BY id`)).rows.map((x) => x.actie);
   assert.deepEqual(audit, ["bestandsbron.gemaakt", "bronbestand.geupload", "bronbestand.geupload", "bronbestand.opnieuw", "bronbestand.teruggetrokken"]);
+});
+
+test("de verkenner over de landing: mappen, bestanden, en de oorspronkelijke naam uit het register", async () => {
+  const lever = await sessie(id.lever), geen = await sessie(id.geen);
+  opslag.set("landing/belastingen/aanslag/aanslagen_20261201.csv", Buffer.from("x;y\n"));
+  assert.equal((await vraag(geen, "GET", "/api/landing")).statusCode, 403);
+  const top = (await vraag(lever, "GET", "/api/landing")).json();
+  assert.deepEqual(top.mappen.map((m: { naam: string }) => m.naam).sort(), ["belastingen", "bestanden"]);
+  const bel = (await vraag(lever, "GET", "/api/landing?map=belastingen/aanslag")).json();
+  assert.deepEqual(bel.bestanden.map((b: { naam: string; grootte: number }) => [b.naam, b.grootte]), [["aanslagen_20261201.csv", 4]]);
+  const f = (await upload(lever, "mantelzorg", "lijst januari.csv", "ID;BSN\n1;999993653\n")).json().id;
+  const nieuw = (await vraag(lever, "GET", "/api/landing?map=bestanden/mantelzorg/nieuw/")).json();
+  const b = nieuw.bestanden.find((x: { naam: string }) => x.naam === `${f}.csv`);
+  assert.deepEqual([b.oorspronkelijk, b.door, b.status], ["lijst januari.csv", "lever@test.nl", "wacht"]);
+  assert.equal((await vraag(lever, "GET", "/api/landing?map=../geheim")).statusCode, 400);
 });

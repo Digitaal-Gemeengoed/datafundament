@@ -11,7 +11,7 @@ import json
 import os
 from pathlib import Path
 
-from ingestie import bestandsbronnen, bronnen, pseudoniem
+from ingestie import bestandsbronnen, bronnen, landing, pseudoniem
 
 CODE = Path(__file__).resolve().parent.parent
 BESTANDEN = ["ingestie/bestandsbronnen.py", "ingestie/bronnen.py", "ingestie/pseudoniem.py", "ingestie/cdc.py", "ingestie/landing.py",
@@ -52,6 +52,8 @@ def beschrijving(schemas):
             "cdc": bronnen.cdc_aan(b),
             "privacy": _privacy(b),
             "code": PER_SOORT[soort],
+            # Waar de bestanden van deze bron in de landingsbucket staan (voor de verkenner in het portaal).
+            "landing": (landing.MAP.removeprefix("landing/") + "/") if soort == "bestand" else None,
         }
     uit["bronnen"]["pdok"] = {
         "omschrijving": "geodata van PDOK: de Locatieserver (adres naar punt en buurt) en CBS Wijken en Buurten 2025",
@@ -70,6 +72,7 @@ def beschrijving(schemas):
                                      "genest": None, "weg": list(d.get("weg", [])), "persoonsgebonden": False}}
                         if d.get("bsn") or d.get("weg") else {}),
             "code": ["ingestie/bestandsbronnen.py", "ingestie/pseudoniem.py"],
+            "landing": f"bestanden/{d['naam']}/",
         }
     for pad in BESTANDEN:
         p = CODE / pad
