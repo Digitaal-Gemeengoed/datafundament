@@ -282,6 +282,14 @@ runs_afmelden
 docker compose restart trino openmetadata poort poort-werkplaats werk dagster-daemon dagster-webserver >/dev/null
 # De werkplekken van wie het recht 'ontwikkelen' heeft (DF-ADR-028).
 "$DF_REPO/server/werkplaats.sh"
+# De beheerdienst: voert uit wat het portaal (pagina Werkplaatsen) wil, en meldt elke
+# minuut de stand terug (DF-ADR-029).
+for u in df-werkplaats.service df-werkplaats.path df-werkplaats.timer; do
+  sed "s#@DF_REPO@#$DF_REPO#g" "$DF_REPO/server/systemd/$u" > "/etc/systemd/system/$u"
+done
+systemctl daemon-reload
+systemctl enable --now df-werkplaats.path df-werkplaats.timer >/dev/null 2>&1
+ok "Beheerdienst van de Werkplaats (df-werkplaats) actief"
 ok "Alles draait. Caddy haalt bij de eerste aanvraag per naam een certificaat op."
 
 D="$(waarde DOMEIN)"
@@ -293,7 +301,7 @@ cat <<EOF
   Dagster:      https://dagster.$D/
   Lakekeeper:   https://catalogus.$D/ui/
   Trino:        https://trino.$D/ui/   (inloggen via Keycloak)
-  Werkplaats:   https://werkplaats.$D/   (VS Code in de browser; recht 'ontwikkelen', daarna: sudo ./server/werkplaats.sh)
+  Werkplaats:   https://werkplaats.$D/   (VS Code in de browser; werkplekken beheren in het portaal: Werkplaatsen)
                 JDBC: jdbc:trino://trino.$D:443?SSL=true&externalAuthentication=true
 
   Alles logt in via Keycloak. Dagster en de catalogus alleen met het recht

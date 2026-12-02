@@ -1,0 +1,12 @@
+# Elke minuut: de stand (draait hij, laatste activiteit, geheugen) voor het portaal.
+[Unit]
+Description=Datafundament: stand van de werkplekken elke minuut
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=1min
+AccuracySec=5s
+Unit=df-werkplaats.service
+
+[Install]
+WantedBy=timers.target

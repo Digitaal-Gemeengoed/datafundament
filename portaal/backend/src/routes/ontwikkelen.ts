@@ -12,6 +12,7 @@ import { readFile } from "node:fs/promises";
 import { AppFout } from "../app.js";
 import { vereis } from "../toegang.js";
 import { schrijfAudit } from "../audit.js";
+import { eigenWerkplek, wijzigWerkplek } from "./werkplekken.js";
 
 const NAAM = /^[a-z][a-z0-9_]{2,40}$/;
 const KOLOM = /^[a-z_][a-z0-9_]*$/;
@@ -95,11 +96,7 @@ export async function ontwikkelenRoutes(app: FastifyInstance): Promise<void> {
   app.get("/api/ontwikkelen", async (req) => {
     vereis(req, "ontwikkelen");
     const p = req.persoon!;
-    let werkplek = false;
-    if (d.config.werkplaats) {
-      const lijst = await readFile(d.config.werkplaats.werkplekkenPad, "utf8").catch(() => "");
-      werkplek = lijst.split("\n").map((x) => x.trim().toLowerCase()).includes(p.email.toLowerCase());
-    }
+    const werkplek = await eigenWerkplek(app, p.id, p.email);
     let fout: string | null = null;
     if (!bewaard || bewaard.tot < Date.now()) {
       try {
@@ -121,9 +118,18 @@ export async function ontwikkelenRoutes(app: FastifyInstance): Promise<void> {
       }
     }
     return {
-      werkplaatsUrl: d.config.werkplaats?.url || null, werkplek, repo: `https://github.com/${d.config.github.repo}`,
+      werkplaatsUrl: d.config.werkplaats?.url || null, werkplek, inactiefNaMin: d.config.werkplaats?.inactiefNaMin ?? 20, repo: `https://github.com/${d.config.github.repo}`,
       kanVoorstellen: !!d.config.github.token, prs: bewaard?.prs ?? [], main: bewaard?.main ?? null, fout,
     };
+  });
+
+  /** De eigen werkplek starten of stoppen (aanmaken en weggooien doet de beheerder). */
+  app.post("/api/ontwikkelen/werkplek", async (req) => {
+    vereis(req, "ontwikkelen");
+    const actie = String((req.body as { actie?: string } | null)?.actie ?? "");
+    if (actie !== "starten" && actie !== "stoppen") throw new AppFout(400, "actie", "Starten of stoppen.");
+    await wijzigWerkplek(app, req, req.persoon!.id, actie);
+    return { ok: true };
   });
 
   /** De modellen die als basis kunnen dienen, met kolommen en labels (uit het manifest van dbt). */

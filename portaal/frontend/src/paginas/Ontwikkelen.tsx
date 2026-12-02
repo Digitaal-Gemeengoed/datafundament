@@ -6,9 +6,10 @@ import {
 import { api } from "../api";
 import { t } from "../i18n";
 import { foutTekst, MeldingVak, relatief, useLaden, type Melding } from "./gedeeld";
+import { ToestandLabel, useVerversen, type Toestand } from "./Werkplaatsen";
 
 interface PR { nummer: number; titel: string; door: string; url: string; concept: boolean; bijgewerkt: string; controle: "goed" | "fout" | "bezig" | null }
-interface Stand { werkplaatsUrl: string | null; werkplek: boolean; repo: string; kanVoorstellen: boolean; prs: PR[]; main: PR["controle"]; fout: string | null }
+interface Stand { werkplaatsUrl: string | null; werkplek: { toestand: Toestand; activiteit: string | null } | null; inactiefNaMin?: number; repo: string; kanVoorstellen: boolean; prs: PR[]; main: PR["controle"]; fout: string | null }
 interface Model { naam: string; omschrijving: string; kolommen: { naam: string; privacy: string | null }[] }
 
 function Controle({ c }: { c: PR["controle"] }) {
@@ -20,6 +21,15 @@ function Controle({ c }: { c: PR["controle"] }) {
 export function Ontwikkelen() {
   const s = useLaden(() => api<Stand>("GET", "/api/ontwikkelen"));
   const [assistent, zetAssistent] = useState(false);
+  useVerversen(s.herlaad);
+  const [wm, zetWm] = useState<Melding>(null);
+  const [wBezig, zetWBezig] = useState(false);
+  const eigen = async (actie: "starten" | "stoppen") => {
+    zetWBezig(true); zetWm(null);
+    try { await api("POST", "/api/ontwikkelen/werkplek", { actie }); s.herlaad(); }
+    catch (e) { zetWm({ soort: "fout", tekst: foutTekst(e) }); }
+    finally { zetWBezig(false); }
+  };
   return (
     <>
       <Heading1>{t("ontwikkelen")}</Heading1>
@@ -31,9 +41,22 @@ export function Ontwikkelen() {
             <section className="ow-kaart">
               <Heading2>{t("owWerkplaats")}</Heading2>
               <Paragraph className="ab-klein">{t("owWerkplaatsUitleg")}</Paragraph>
-              {s.data.werkplaatsUrl && s.data.werkplek
-                ? <a className="utrecht-button utrecht-button--primary-action ow-knop" href={s.data.werkplaatsUrl} target="_blank" rel="noreferrer">{t("owOpenWerkplaats")}</a>
-                : <Paragraph className="ab-klein"><strong>{t("owNogGeenWerkplek")}</strong></Paragraph>}
+              <MeldingVak m={wm} />
+              {s.data.werkplek ? (
+                <>
+                  <Paragraph className="ab-klein">
+                    {t("owJouwWerkplek")} <ToestandLabel toestand={s.data.werkplek.toestand} inactiefNaMin={s.data.inactiefNaMin ?? 20} />
+                    {s.data.werkplek.activiteit && <> · {t("wpLaatsteActiviteit").toLowerCase()} {relatief(s.data.werkplek.activiteit)}</>}
+                  </Paragraph>
+                  <div className="wp-acties wp-links">
+                    {s.data.werkplaatsUrl && ["actief", "inactief", "starten"].includes(s.data.werkplek.toestand) &&
+                      <a className="utrecht-button utrecht-button--primary-action ow-knop" href={s.data.werkplaatsUrl} target="_blank" rel="noreferrer">{t("owOpenWerkplaats")}</a>}
+                    {["gestopt"].includes(s.data.werkplek.toestand) && <PrimaryActionButton disabled={wBezig} onClick={() => eigen("starten")}>{t("wpStarten")}</PrimaryActionButton>}
+                    {["actief", "inactief", "starten"].includes(s.data.werkplek.toestand) && <SecondaryActionButton disabled={wBezig} onClick={() => eigen("stoppen")}>{t("wpStoppen")}</SecondaryActionButton>}
+                  </div>
+                  {s.data.werkplek.toestand === "starten" && <Paragraph className="ab-klein">{t("owStartUitleg")}</Paragraph>}
+                </>
+              ) : <Paragraph className="ab-klein"><strong>{t("owNogGeenWerkplek")}</strong></Paragraph>}
               <Paragraph className="ab-klein">{t("owLokaal")} <a href={s.data.repo} target="_blank" rel="noreferrer">{s.data.repo.replace("https://", "")}</a></Paragraph>
             </section>
             <section className="ow-kaart">

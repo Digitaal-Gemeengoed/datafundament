@@ -824,3 +824,10 @@ a.ab-getalkaart:hover { border-color: var(--ab-blauw); box-shadow: 0 4px 12px rg
 .ow-assistent { margin-bottom: 20px; }
 .ow-kolom { display: inline-flex; gap: 6px; align-items: center; }
 .ow-bestanden { margin-top: 12px; }
+
+/* Werkplaatsen (DF-ADR-029) */
+.wp-bezig { background: var(--ab-blauw-licht); color: var(--ab-blauw-donker); }
+.wp-acties { display: inline-flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; align-items: center; }
+.wp-acties.wp-links { justify-content: flex-start; }
+.wp-zeker { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: flex-end; }
+.wp-geheugen { white-space: nowrap; font-variant-numeric: tabular-nums; }

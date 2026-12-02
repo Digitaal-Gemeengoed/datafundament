@@ -1,0 +1,12 @@
+# De beheerdienst van de Werkplaats (DF-ADR-029): voert uit wat het portaal wil
+# (werkplekken aan, uit of weg) en schrijft de stand terug. Geïnstalleerd door
+# server/installeer-platform.sh; @DF_REPO@ wordt daar ingevuld.
+[Unit]
+Description=Datafundament: werkplekken van de Werkplaats bijwerken
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=@DF_REPO@/server/werkplaats.sh --volg
+TimeoutStartSec=20min

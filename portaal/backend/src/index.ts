@@ -10,6 +10,7 @@ import { dagelijks } from "./routes/audit.js";
 import { ontvanger } from "./datavragen.js";
 import { RegelSchrijver } from "./trinoregels.js";
 import { PoortSchrijver } from "./poort.js";
+import { leesStand, ruimOp, schrijfGewenst } from "./werkplekken.js";
 import { LakekeeperRechten } from "./lakekeeper.js";
 import { Bewaker } from "./bewaker.js";
 import { TrinoQuery } from "./trinoquery.js";
@@ -41,6 +42,11 @@ const taken = async () => {
     if (regels && await regels.schrijf()) app.log.info("regels voor Trino bijgewerkt");
     if (poort && await poort.schrijf()) app.log.info("lijst voor de poort bijgewerkt");
     if (werkplaats && await werkplaats.schrijf()) app.log.info("lijst voor de Werkplaats bijgewerkt");
+    if (config.werkplaats) {
+      const weg = await ruimOp(pool, await leesStand(config.werkplaats.standPad));
+      if (weg) app.log.info({ weg }, "weggegooide werkplekken opgeruimd");
+      if (await schrijfGewenst(pool, config.werkplaats.gewenstPad)) app.log.info("gewenste werkplekken bijgewerkt");
+    }
     if (lakekeeper) {
       const n = await lakekeeper.bijwerken().catch((e) => { app.log.warn({ fout: (e as Error).message }, "rechten in Lakekeeper bijwerken mislukt"); return 0; });
       if (n) app.log.info({ wijzigingen: n }, "rechten in Lakekeeper bijgewerkt");

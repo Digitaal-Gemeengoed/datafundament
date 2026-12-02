@@ -20,6 +20,8 @@ export const RECHTEN = [
   "bronnen.beheren", "bronnen.uploaden",
   // Ontwikkelen (migratie 010): een werkplek in de Werkplaats, dataproducten voorstellen.
   "ontwikkelen",
+  // De werkplekken van de Werkplaats aanmaken, starten, stoppen en weggooien (migratie 011).
+  "werkplaatsen.beheren",
 ] as const;
 export type Recht = (typeof RECHTEN)[number];
 
