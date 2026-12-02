@@ -1,3 +1,4 @@
+import { S3Fout } from "./s3.js";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
@@ -142,6 +143,14 @@ export async function bouwApp(diensten: DienstenInvoer, routes: ((app: FastifyIn
     if (fout instanceof AppFout) return antwoord.code(fout.status).send({ fout: fout.code, melding: fout.message, ...(fout.details !== undefined ? { details: fout.details } : {}) });
     const f = fout as { validation?: unknown; statusCode?: number; code?: string };
     if (f.validation) return antwoord.code(400).send({ fout: "verzoek-ongeldig" });
+    // De opslag (Garage) weigerde of was niet bereikbaar: zeg wat Garage zei, geen interne fout.
+    if (fout instanceof S3Fout) {
+      req.log.warn({ fout: fout.message, route: req.routeOptions?.url }, "opslag weigerde");
+      return antwoord.code(502).send({ fout: "opslag", melding: `De landingsbucket weigerde: ${fout.message}` });
+    }
+    if ((fout as Error)?.name === "TypeError" && /fetch failed/.test((fout as Error).message) && req.url.startsWith("/api/landing")) {
+      return antwoord.code(502).send({ fout: "opslag", melding: "De landingsbucket (Garage) is niet bereikbaar vanuit het portaal." });
+    }
     if (f.statusCode === 413) return antwoord.code(413).send({ fout: "te-groot" });
     if (f.statusCode && f.statusCode >= 400 && f.statusCode < 500) return antwoord.code(f.statusCode).send({ fout: "verzoek-ongeldig" });
     req.log.error({ fout: (fout as Error).message, code: f.code, route: req.routeOptions?.url }, "interne fout");
