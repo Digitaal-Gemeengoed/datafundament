@@ -74,6 +74,9 @@ export interface Config {
   trinoQuery: { url: string; wachtwoord: string } | null;
   /** Waar het portaal de lijst schrijft van wie door de poort mag (DF-ADR-018); null: geen lijst. */
   poortPad: string | null;
+  /** De Werkplaats (DF-ADR-028): lijst voor de poort, de werkplekken die er zijn, het adres, en GitHub. */
+  werkplaats: { lijstPad: string; werkplekkenPad: string; url: string } | null;
+  github: { repo: string; token: string | null };
   /**
    * Het token waarmee Trino zijn gebeurtenissen aflevert op de interne poort
    * (DF-ADR-016). Zonder token luistert de ontvanger niet.
@@ -145,6 +148,11 @@ export function leesConfig(env: NodeJS.ProcessEnv = process.env): Config {
       ? { pad: env.TRINO_REGELS_PAD, manifest: env.DBT_MANIFEST ?? "/var/lib/dbt/laatste/manifest.json" }
       : null,
     poortPad: env.POORT_PAD ?? null,
+    werkplaats: env.WERKPLAATS_PAD
+      ? { lijstPad: env.WERKPLAATS_PAD, werkplekkenPad: env.WERKPLEKKEN_PAD ?? env.WERKPLAATS_PAD.replace(/werkplaats\.txt$/, "werkplekken.txt"),
+          url: env.WERKPLAATS_URL ?? "" }
+      : null,
+    github: { repo: env.GITHUB_REPO ?? "Digitaal-Gemeengoed/datafundament", token: env.GITHUB_PORTAAL_TOKEN || null },
     datavragen: env.DATAVRAGEN_TOKEN
       ? { token: geheim(env, "DATAVRAGEN_TOKEN", 32), poort: Number(env.DATAVRAGEN_POORT ?? 4301) }
       : null,

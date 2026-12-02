@@ -15,6 +15,7 @@ import { datavraagRoutes } from "./datavragen.js";
 import { datamodelRoutes } from "./datamodel.js";
 import { queryRoutes } from "./query.js";
 import { bronbestandenRoutes } from "./bronbestanden.js";
+import { ontwikkelenRoutes } from "./ontwikkelen.js";
 
 /** Alle routes, in volgorde; de toegangscontrole eerst. */
-export const routes: ((app: FastifyInstance) => Promise<void>)[] = [toegang, authRoutes, noodRoutes, accountRoutes, groepRoutes, profielRoutes, auditRoutes, instellingRoutes, platformRoutes, dataproductRoutes, toegangRoutes, verwijderRoutes, datavraagRoutes, datamodelRoutes, queryRoutes, bronbestandenRoutes];
+export const routes: ((app: FastifyInstance) => Promise<void>)[] = [toegang, authRoutes, noodRoutes, accountRoutes, groepRoutes, profielRoutes, auditRoutes, instellingRoutes, platformRoutes, dataproductRoutes, toegangRoutes, verwijderRoutes, datavraagRoutes, datamodelRoutes, queryRoutes, bronbestandenRoutes, ontwikkelenRoutes];

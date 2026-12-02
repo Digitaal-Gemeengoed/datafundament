@@ -268,6 +268,20 @@ Wie wat mag, regel je in het portaal:
 
 Onder Toegang → Regels voor Trino zie je wat Trino nu krijgt.
 
+## 11. Ontwikkelen en de Werkplaats
+
+Zie DF-ADR-028. Wie scripts of dataproducten bouwt, krijgt het recht **ontwikkelen** via een groep (Groepen in het portaal; superadmin telt niet mee). Daarna, op de server:
+
+```
+sudo ./server/werkplaats.sh
+```
+
+Dat maakt per persoon een werkplek op `https://werkplaats.<domein>`. Draai het opnieuw als er iemand bij komt of af gaat. De DNS-naam `werkplaats` moet naar de server wijzen, net als de andere namen.
+
+Optioneel, om vanuit het portaal pull requests te maken: een fine-grained token in GitHub met alleen deze repo en de rechten *Contents* en *Pull requests* (lezen en schrijven). Zet hem in `compose/.env` als `GITHUB_PORTAAL_TOKEN=...` en herstart het portaal.
+
+Lokaal werken kan ook: open de repo in VS Code met de extensie Dev Containers, en gebruik `./ontwikkel.sh`.
+
 ## Daarna
 
 - **DNS:** het domein is `datafundament.haarlem.dev`. Twee A-records, beide naar 207.180.253.52 (dfc):

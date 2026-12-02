@@ -85,3 +85,7 @@ id.{$DOMEIN} {
 	respond @beheer 404
 	reverse_proxy keycloak:8080
 }
+
+# De Werkplaats (DF-ADR-028): per ontwikkelaar een werkplek. Het blok maakt
+# server/werkplaats.sh in caddy/extra/, met een eigen poort en per persoon een route.
+import /etc/caddy/extra/*.caddy

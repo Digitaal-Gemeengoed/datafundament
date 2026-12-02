@@ -367,6 +367,13 @@ services:
       LK_BEHEER_GEHEIM: ${LK_BEHEER_GEHEIM:-}
       # Wie door de poort mag (DF-ADR-018); het portaal schrijft de lijst.
       POORT_PAD: /var/lib/poort/toegestaan.txt
+      # De Werkplaats (DF-ADR-028): wie een werkplek krijgt, en welke er al zijn.
+      WERKPLAATS_PAD: /var/lib/poort/werkplaats.txt
+      WERKPLAATS_URL: https://werkplaats.${DOMEIN:?}
+      # Optioneel: een token (fine-grained, alleen deze repo: contents en pull requests
+      # schrijven) voor 'Nieuw dataproduct' als pull request. Zonder token toont het
+      # portaal de bestanden om zelf in te zetten.
+      GITHUB_PORTAAL_TOKEN: ${GITHUB_PORTAAL_TOKEN:-}
       SMTP_POORT: ${SMTP_POORT:-587}
       SMTP_TLS: ${SMTP_TLS:-starttls}
       SMTP_GEBRUIKER: ${SMTP_GEBRUIKER:-}
@@ -472,6 +479,50 @@ services:
       - ./poort:/etc/poort:ro
     depends_on: [keycloak]
 
+  # De Werkplaats (DF-ADR-028). Een eigen poort voor werkplaats.<domein>: wie in
+  # het portaal het recht 'ontwikkelen' heeft (lijst werkplaats.txt van het portaal).
+  poort-werkplaats:
+    image: quay.io/oauth2-proxy/oauth2-proxy:v7.15.6
+    restart: unless-stopped
+    environment:
+      OAUTH2_PROXY_PROVIDER: keycloak-oidc
+      OAUTH2_PROXY_PROVIDER_DISPLAY_NAME: Keycloak
+      OAUTH2_PROXY_OIDC_ISSUER_URL: https://id.${DOMEIN}/realms/datafundament
+      OAUTH2_PROXY_CLIENT_ID: df-poort
+      OAUTH2_PROXY_CLIENT_SECRET: ${POORT_OIDC_GEHEIM:-nog-niet-gezet}
+      OAUTH2_PROXY_CODE_CHALLENGE_METHOD: S256
+      OAUTH2_PROXY_COOKIE_SECRET: ${POORT_COOKIE_GEHEIM:?}
+      OAUTH2_PROXY_COOKIE_NAME: __Secure-df_werkplaats
+      OAUTH2_PROXY_COOKIE_DOMAINS: werkplaats.${DOMEIN}
+      OAUTH2_PROXY_COOKIE_SECURE: "true"
+      OAUTH2_PROXY_REDIRECT_URL: https://werkplaats.${DOMEIN}/oauth2/callback
+      OAUTH2_PROXY_WHITELIST_DOMAINS: werkplaats.${DOMEIN}
+      OAUTH2_PROXY_AUTHENTICATED_EMAILS_FILE: /etc/poort/werkplaats.txt
+      OAUTH2_PROXY_HTTP_ADDRESS: 0.0.0.0:4180
+      OAUTH2_PROXY_REVERSE_PROXY: "true"
+      OAUTH2_PROXY_SKIP_PROVIDER_BUTTON: "true"
+      OAUTH2_PROXY_SET_XAUTHREQUEST: "true"
+      OAUTH2_PROXY_UPSTREAMS: static://202
+    volumes:
+      - ./poort:/etc/poort:ro
+    depends_on: [keycloak]
+
+  # De uitgang van de werkplekken: alleen GitHub, PyPI, Open VSX, DuckDB-extensies,
+  # en Trino en Keycloak van het platform (werkplaats/uitgang/start.sh).
+  werkplaats-uitgang:
+    build: ../werkplaats/uitgang
+    restart: unless-stopped
+    environment:
+      DOMEIN: ${DOMEIN:?}
+
+  # Alleen om het image van een werkplek te bouwen (server/werkplaats.sh); start nooit.
+  werkplaats-beeld:
+    build:
+      context: ..
+      dockerfile: werkplaats/Dockerfile
+    image: datafundament-werkplaats:latest
+    profiles: [bouw]
+
   caddy:
     image: caddy:2.10
     restart: unless-stopped
@@ -482,6 +533,8 @@ services:
       DOMEIN: ${DOMEIN:?}
     volumes:
       - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      # De Werkplaats: het blok dat server/werkplaats.sh maakt (DF-ADR-028).
+      - ./caddy/extra:/etc/caddy/extra:ro
       - ./caddy/start:/srv/start:ro
       - caddydata:/data
       - caddyconfig:/config
