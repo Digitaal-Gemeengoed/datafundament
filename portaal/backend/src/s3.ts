@@ -12,8 +12,10 @@ export interface S3Instelling { url: string; sleutel: string; geheim: string; re
 const sha = (s: string | Buffer) => createHash("sha256").update(s).digest("hex");
 const hmac = (k: Buffer | string, s: string) => createHmac("sha256", k).update(s).digest();
 /** Coderen zoals S3 het wil (RFC 3986), / in het pad laten staan. */
-const codeer = (s: string, pad = false) =>
-  encodeURIComponent(s).replace(/[!'()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`).replace(pad ? /%2F/g : /$^/, "/");
+const codeer = (s: string, pad = false) => {
+  const c = encodeURIComponent(s).replace(/[!'()*]/g, (x) => `%${x.charCodeAt(0).toString(16).toUpperCase()}`);
+  return pad ? c.replace(/%2F/g, "/") : c;
+};
 
 export class S3Fout extends Error {
   /** De foutcode en uitleg van Garage (uit de XML), zonder de rest. */
