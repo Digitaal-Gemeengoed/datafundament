@@ -51,3 +51,4 @@ Een besluit wordt niet herschreven. Verandert het, dan komt er een nieuw ADR, en
 | [030](DF-ADR-030-werkplek-bewaren.md) | De staat van een werkplek bewaren bij stoppen | aanvaard |
 | [031](DF-ADR-031-simulatie-in-het-portaal.md) | De simulatie volgen in het portaal | aanvaard |
 | [032](DF-ADR-032-eigen-inhoud-in-eigen-repository.md) | Eigen inhoud van de gemeente in een eigen repository | aanvaard |
+| [033](DF-ADR-033-kluis-automatisch-ontzegelen.md) | De kluis ontzegelt zichzelf na een herstart | aanvaard |

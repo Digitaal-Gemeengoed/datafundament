@@ -220,7 +220,7 @@ test("met OpenBao: de HMAC komt uit de kluis op dfw; verzegeld = geen verzoek, e
     const v = await vraag(bao, eng, "POST", "/api/verwijderverzoeken", { bsn: "999990020", grondslag: "onrechtmatig", reden: "Onterecht opgenomen in de bron" });
     assert.equal(v.statusCode, 503);
     const p = (await vraag(bao, eng, "GET", "/api/platform")).json();
-    assert.deepEqual(p.onderdelen.at(-1), { ...p.onderdelen.at(-1), naam: "Kluis (OpenBao)", stand: "fout", toelichting: "verzegeld: op dfw ontzegelen" });
+    assert.deepEqual(p.onderdelen.at(-1), { ...p.onderdelen.at(-1), naam: "Kluis (OpenBao)", stand: "fout", toelichting: "dicht: op dfw sudo ./bron.sh kluis-status" });
   } finally {
     kluisVerzegeld = false;
     await bao.close();

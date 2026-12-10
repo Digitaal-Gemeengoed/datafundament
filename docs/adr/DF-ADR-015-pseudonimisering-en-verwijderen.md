@@ -83,7 +83,7 @@ Een BSN heeft maar zo'n honderd miljoen geldige waarden. Wie de HMAC-sleutel hee
 - **OpenBao 2.7.2 op dfw**, in de compose van de bron. Alleen bereikbaar via WireGuard, en het poortfilter laat alleen dfc toe op poort 8200. Dezelfde versie en dezelfde opzet als bij de Office Assistent (OA-ADR-008).
 - **Transit-sleutel `kluis-bsn`.** De ingestie en het portaal vragen alleen om een HMAC (`transit/hmac/kluis-bsn/sha2-256`). De sleutel verlaat OpenBao nooit: lezen, exporteren, roteren of verwijderen mag geen van beide. Elk heeft een eigen periodiek token (768 uur, dat ze zelf verlengen), zodat het auditlog laat zien wie vroeg.
 - **Auditlog** in OpenBao, vastgelegd in de configuratie (OpenBao 2 staat dat niet via de API toe). De invoer staat er gehasht in, niet als BSN. Dat is lokaal gecontroleerd.
-- **Ontzegelen met de hand**, met één ontzegelsleutel (een PoC; in productie 3 van 5, en automatisch ontzegelen met een HSM of KMS). Na een herstart van dfw zijn de ingestie en de verwijderverzoeken verzegeld tot iemand `bron.sh kluis-ontzegel` doet. Het portaal toont dan "Kluis (OpenBao): verzegeld" op de pagina Platform.
+- **Ontzegelen met de hand** (vervangen door automatisch ontzegelen, DF-ADR-033), met één ontzegelsleutel (een PoC; in productie 3 van 5, en automatisch ontzegelen met een HSM of KMS). Na een herstart van dfw zijn de ingestie en de verwijderverzoeken verzegeld tot iemand `bron.sh kluis-ontzegel` doet. Het portaal toont dan "Kluis (OpenBao): verzegeld" op de pagina Platform.
 - **Het root-token** wordt na het inrichten ingetrokken.
 - `KLUIS_GEHEIM` bestaat alleen nog voor tests en lokaal werk.
 
