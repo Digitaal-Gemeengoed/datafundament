@@ -19,8 +19,9 @@ export async function accountRoutes(app: FastifyInstance): Promise<void> {
   app.get("/api/accounts", async (req) => {
     vereis(req, "accounts.view");
     const r = await d.pool.query(
-      `SELECT a.id, a.email, a.naam, a.taal, a.status, a.hoofdaccount, a.aangemaakt,
+      `SELECT a.id, a.email, a.naam, a.taal, a.status, a.hoofdaccount, a.aangemaakt, a.meldingen_mailen,
               coalesce(max(g.niveau), 0)::int AS niveau,
+              coalesce(bool_or(g.superadmin OR 'platform.meldingen' = ANY (g.rechten)), false) AS kan_meldingen,
               coalesce(array_agg(g.naam ORDER BY g.naam) FILTER (WHERE g.id IS NOT NULL), '{}') AS groepen,
               (SELECT max(laatst_actief) FROM sessies s WHERE s.account = a.id) AS laatst_actief,
               (SELECT count(*)::int FROM statuswijzigingen w WHERE w.account = a.id AND w.uitgevoerd IS NULL AND w.geannuleerd IS NULL) AS gepland
@@ -55,6 +56,40 @@ export async function accountRoutes(app: FastifyInstance): Promise<void> {
     }
     return { ...a, groepen, wijzigingen, actieveSessies: sessies, laatst_actief: laatst, inlog, beheerbaar: req.persoon!.rechten.has("accounts.manage") && magBeheren(req.persoon!, a) === null };
   });
+
+  /**
+   * Of dit account de mails over meldingen krijgt (DF-ADR-034). Alleen voor wie het
+   * recht platform.meldingen heeft; zonder dat recht kan het niet aan. Je eigen
+   * account mag je altijd zelf aan- of afmelden; een ander alleen met accounts.manage.
+   */
+  app.put<{ Params: { id: string }; Body: { aan: boolean } }>(
+    "/api/accounts/:id/alertmails",
+    {
+      schema: {
+        params: { type: "object", properties: { id: UUID } },
+        body: { type: "object", required: ["aan"], additionalProperties: false, properties: { aan: { type: "boolean" } } },
+      },
+    },
+    async (req) => {
+      const p = req.persoon!;
+      const a = await laadDoel(d.pool, req.params.id);
+      if (a.id !== p.id) {
+        vereis(req, "accounts.manage");
+        weigerAls(magBeheren(p, a));
+      }
+      if (req.body.aan) {
+        const kan = (await d.pool.query(
+          `SELECT 1 FROM lidmaatschappen l JOIN groepen g ON g.id = l.groep
+            WHERE l.account = $1 AND (g.superadmin OR 'platform.meldingen' = ANY (g.rechten))`, [a.id])).rowCount;
+        if (!kan) throw new AppFout(409, "geen-recht", "Dit account heeft het recht platform.meldingen niet.");
+      }
+      await inTransactie(d.pool, async (c) => {
+        await c.query("UPDATE accounts SET meldingen_mailen = $2 WHERE id = $1", [a.id, req.body.aan]);
+        await schrijfAudit(c, { account: p.id, email: p.email, actie: "account.alertmails", doel: a.id, ip: req.ip, resultaat: "ok", details: { aan: req.body.aan } });
+      });
+      return { aan: req.body.aan };
+    },
+  );
 
   /** Een account toevoegen. Nooit door zelf aan te melden; de persoon logt in via Keycloak met dit e-mailadres. */
   app.post<{ Body: { email: string; naam: string; taal: "nl" | "en"; groepen: string[]; reden: string } }>(

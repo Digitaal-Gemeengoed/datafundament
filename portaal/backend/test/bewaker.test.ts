@@ -19,8 +19,10 @@ before(async () => {
   const g1 = await groep("Beheer", ["platform.meldingen", "platform.view"]);
   const g2 = await groep("Analisten", ["platform.view"]);
   const g3 = await groep("Super", [], true);
-  for (const [email, g, status] of [["beheer@test.nl", g1, "actief"], ["analist@test.nl", g2, "actief"], ["super@test.nl", g3, "actief"], ["weg@test.nl", g1, "gedeactiveerd"]] as const) {
-    const a = (await pool.query("INSERT INTO accounts (email, naam, status) VALUES ($1, $1, $2) RETURNING id", [email, status])).rows[0].id;
+  // Alertmails aan (DF-ADR-034) bij iedereen behalve super2: die krijgt ze dus niet, ook al is hij superadmin.
+  // De analist heeft ze aan maar mist het recht: ook geen mail.
+  for (const [email, g, status, mailen] of [["beheer@test.nl", g1, "actief", true], ["analist@test.nl", g2, "actief", true], ["super@test.nl", g3, "actief", true], ["super2@test.nl", g3, "actief", false], ["weg@test.nl", g1, "gedeactiveerd", true]] as const) {
+    const a = (await pool.query("INSERT INTO accounts (email, naam, status, meldingen_mailen) VALUES ($1, $1, $2, $3) RETURNING id", [email, status, mailen])).rows[0].id;
     await pool.query("INSERT INTO lidmaatschappen (account, groep) VALUES ($1, $2)", [a, g]);
   }
 });
@@ -34,7 +36,7 @@ const stand = (o: Partial<Stand> = {}): Stand => ({
   ...o,
 });
 
-test("meldingen: twee keer achter elkaar mis, één mail bij begin en einde, alleen aan wie het recht heeft", async () => {
+test("meldingen: twee keer achter elkaar mis, één mail bij begin en einde, alleen aan wie het recht heeft én de mails aan heeft", async () => {
   const b = new Bewaker(pool, { verstuur: async (x) => { post.push(x); } }, "https://admin.test", () => klok);
   // Een oude mislukte run (van voor het starten) telt niet.
   assert.deepEqual((await b.ronde(stand())).nieuw, []);

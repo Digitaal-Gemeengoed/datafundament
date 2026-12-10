@@ -3,11 +3,11 @@ import { Alert, FormField, FormLabel, Paragraph, Textarea } from "@utrecht/compo
 import { ApiFout } from "../api";
 import { t, taal, tijd } from "../i18n";
 
-export type Melding = { soort: "ok" | "fout"; tekst: string } | null;
+export type Melding = { soort: "ok" | "fout" | "waarschuwing"; tekst: string } | null;
 
 export function MeldingVak({ m }: { m: Melding }) {
   if (!m) return null;
-  return <Alert type={m.soort === "ok" ? "ok" : "error"}><Paragraph>{m.tekst}</Paragraph></Alert>;
+  return <Alert type={m.soort === "ok" ? "ok" : m.soort === "waarschuwing" ? "warning" : "error"}><Paragraph>{m.tekst}</Paragraph></Alert>;
 }
 
 export function foutTekst(e: unknown): string {
@@ -68,6 +68,7 @@ const ACTIES: Record<string, [string, string]> = {
   "account.aangemaakt": ["Account toegevoegd", "Account added"],
   "account.gewijzigd": ["Account gewijzigd", "Account changed"],
   "account.groepen": ["Groepen van een account gewijzigd", "Account groups changed"],
+  "account.alertmails": ["Alertmails van een account aan- of uitgezet", "Alert e-mails of an account switched"],
   "account.status.gepland": ["Statuswijziging ingepland", "Status change scheduled"],
   "account.status.ingegaan": ["Statuswijziging ingegaan", "Status change took effect"],
   "account.status.geannuleerd": ["Statuswijziging geannuleerd", "Status change cancelled"],

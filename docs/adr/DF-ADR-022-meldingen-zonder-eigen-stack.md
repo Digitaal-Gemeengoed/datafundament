@@ -19,7 +19,7 @@ Een keten die vastliep, bleef een uur onopgemerkt. In die tijd stonden alle inge
 
   Op de laatste vier reageert het portaal pas als ze twee keer achter elkaar mis zijn: een herstart van een minuut geeft geen mail.
 - **Eén mail als het begint, één als het over is,** met alles van die ronde in één mail. De mail gaat via de mailserver die het portaal al gebruikt.
-- **Ontvangers:** wie het nieuwe recht `platform.meldingen` heeft ("meldingen per mail ontvangen"), en de superadmins.
+- **Ontvangers:** wie het nieuwe recht `platform.meldingen` heeft ("meldingen per mail ontvangen"), en de superadmins. *Aangescherpt in DF-ADR-034: alleen wie dat recht heeft én bij het account de alertmails aan heeft staan.*
 - **De meldingen staan ook op het platformscherm:** wat open staat, en wat de laatste tijd misging.
 - **Geen ELK, Prometheus of Grafana.** Die zijn er om logs te doorzoeken en grafieken te maken. Voor deze vijf signalen zijn ze niet nodig, en ze vragen zelf beheer, geheugen en opslag.
 
