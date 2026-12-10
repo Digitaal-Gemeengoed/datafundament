@@ -176,9 +176,8 @@ APT::Periodic::Update-Package-Lists "1";
 APT::Periodic::Unattended-Upgrade "1";
 APT::Periodic::AutocleanInterval "7";
 EOF
-# Herstarten mag, 's nachts: er is geen sleutelkluis die met de hand moet
-# worden ontzegeld (anders dan bij de Office Assistent). Containers starten
-# vanzelf weer, na WireGuard.
+# Herstarten mag, 's nachts: de kluis op dfw ontzegelt zichzelf (DF-ADR-033).
+# Containers starten vanzelf weer, na WireGuard.
 cat > /etc/apt/apt.conf.d/52datafundament <<'EOF'
 Unattended-Upgrade::Automatic-Reboot "true";
 Unattended-Upgrade::Automatic-Reboot-Time "04:30";

@@ -103,7 +103,7 @@ class OpenBao:
         r = self.s.post(f"{self.adres}/v1/transit/hmac/kluis-bsn/sha2-256",
                         json={"input": base64.b64encode(tekst.encode()).decode()}, timeout=10)
         if r.status_code == 503:
-            raise KluisVerzegeld("De kluis (OpenBao op dfw) is verzegeld. Op dfw: sudo ./bron.sh kluis-ontzegel")
+            raise KluisVerzegeld("De kluis (OpenBao op dfw) is dicht. Op dfw: sudo ./bron.sh kluis-status")
         r.raise_for_status()
         return base64.b64decode(r.json()["data"]["hmac"].split(":", 2)[2])
 

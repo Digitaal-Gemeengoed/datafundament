@@ -137,9 +137,10 @@ sudo ./bron.sh publicaties         # de publicaties voor CDC, per tabel met kolo
 
 Neemt `start` de nieuwe instelling `max_replication_slots=20` niet over, herstart dan de database: `sudo docker compose up -d --force-recreate db`.
 
-`kluis-inrichten` toont één keer drie dingen. Zet ze in je wachtwoordmanager, buiten de server:
+`kluis-inrichten` toont één keer vier dingen. Zet ze in je wachtwoordmanager, buiten de server:
 
-- de **ontzegelsleutel**: na elke herstart van dfw doe je `sudo ./bron.sh kluis-ontzegel`;
+- de **sleutel voor automatisch ontzegelen** (staat ook in `bron/.env`): na een herstart gaat de kluis daarmee vanzelf open (DF-ADR-033). Raakt hij kwijt, dan is de kluis kwijt;
+- de **herstelsleutel**: die opent de kluis niet, maar is nodig voor beheer, zoals een nieuw root-token;
 - een **token voor de ingestie**;
 - een **token voor het portaal**.
 

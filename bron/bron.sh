@@ -16,9 +16,9 @@
 #   sudo ./bron.sh export-belastingen de export van de belastingen nu maken
 #   sudo ./bron.sh landing-sleutel    de sleutel voor de landingsbucket invoeren (komt van dfc)
 #   sudo ./bron.sh zaken-api-geheim   het geheim van de Zaken-API, voor dfc
-#   sudo ./bron.sh kluis-inrichten    OpenBao de eerste keer inrichten (toont ontzegelsleutel en tokens)
-#   sudo ./bron.sh kluis-ontzegel     OpenBao ontzegelen, na elke herstart
-#   sudo ./bron.sh kluis-status       is de kluis ingericht en ontzegeld?
+#   sudo ./bron.sh kluis-inrichten    OpenBao de eerste keer inrichten (toont herstelsleutel en tokens)
+#   sudo ./bron.sh kluis-automatisch  eenmalig: een bestaande kluis omzetten naar automatisch ontzegelen
+#   sudo ./bron.sh kluis-status       is de kluis ingericht en open?
 #   sudo ./bron.sh dlt-wachtwoord     het wachtwoord van dlt_lezer, voor dfc
 #   sudo ./bron.sh sim-wachtwoord     het wachtwoord waarmee het portaal de stand van de simulatie leest
 #   sudo ./bron.sh publicaties        de publicaties voor CDC bijwerken (na een schemawijziging)
@@ -46,6 +46,8 @@ maak_env() {
   vul_aan ZAKEN_API_GEHEIM "$(openssl rand -hex 32)"
   vul_aan WG_ADRES 10.67.0.2
   vul_aan SIM_WACHTWOORD "$(openssl rand -hex 24)"
+  # Automatisch ontzegelen (DF-ADR-033). Kwijt = de kluis kwijt: bewaar hem ook buiten de server.
+  vul_aan KLUIS_ONTZEGELSLEUTEL "$(openssl rand -hex 32)"
 }
 
 # Het portaal op dfc mag de stand van de simulatie lezen, en verder niets (DF-ADR-031).
@@ -83,8 +85,9 @@ start() {
   sim_toegang && ok "Het portaal kan de stand van de simulatie lezen" || true
   docker compose up -d kluis >/dev/null
   case "$(kluis_stand)" in
-    ok) ok "De kluis (OpenBao) is ontzegeld" ;;
-    verzegeld) printf '  \033[33m!\033[0m De kluis is verzegeld. Ontzegel: sudo ./bron.sh kluis-ontzegel\n' ;;
+    ok) ok "De kluis (OpenBao) is open en ontzegelt zichzelf na een herstart" ;;
+    omzetten) printf '  \033[33m!\033[0m De kluis moet eenmalig om naar automatisch ontzegelen: sudo ./bron.sh kluis-automatisch\n' ;;
+    verzegeld) printf '  \033[33m!\033[0m De kluis is dicht en ging niet vanzelf open: sudo docker compose logs kluis\n' ;;
     *) printf '  \033[33m!\033[0m De kluis is nog niet ingericht: sudo ./bron.sh kluis-inrichten\n' ;;
   esac
   ok "De bron draait op $(waarde WG_ADRES):5432"
@@ -92,7 +95,7 @@ start() {
 
 bao() { docker compose exec -T kluis bao "$@"; }
 
-kluis_stand() {  # ok | verzegeld | nieuw
+kluis_stand() {  # ok | omzetten | verzegeld | nieuw
   local s
   # bao status geeft 2 als de kluis verzegeld is; de JSON telt.
   for _ in $(seq 1 20); do
@@ -102,6 +105,8 @@ kluis_stand() {  # ok | verzegeld | nieuw
   done
   case "$s" in
     *'"initialized":false'*) echo nieuw ;;
+    # Ingericht met een ontzegelsleutel (Shamir), nu met automatisch ontzegelen geconfigureerd.
+    *'"migration":true'*) echo omzetten ;;
     *'"sealed":true'*) echo verzegeld ;;
     *'"sealed":false'*) echo ok ;;
     *) echo nieuw ;;
@@ -110,14 +115,18 @@ kluis_stand() {  # ok | verzegeld | nieuw
 
 kluis_inrichten() {
   docker compose up -d kluis >/dev/null
-  [ "$(kluis_stand)" = nieuw ] || stop "De kluis is al ingericht. Ontzegelen: sudo ./bron.sh kluis-ontzegel"
-  # Eén ontzegelsleutel: een PoC. In productie 3 van 5, en automatisch ontzegelen met een HSM of KMS.
-  local uit ontzegel root
-  uit="$(bao operator init -key-shares=1 -key-threshold=1 -format=json | tr -d '\n')"
-  ontzegel="$(echo "$uit" | sed -n 's/.*"unseal_keys_b64": *\[ *"\([^"]*\)".*/\1/p')"
+  [ "$(kluis_stand)" = nieuw ] || stop "De kluis is al ingericht (stand: $(kluis_stand)). Zie: sudo ./bron.sh kluis-status"
+  # Automatisch ontzegelen met de sleutel uit .env (DF-ADR-033). Bij het inrichten
+  # komt er dan geen ontzegelsleutel maar een herstelsleutel: die opent de kluis
+  # niet, maar is nodig voor beheer (bijvoorbeeld een nieuw root-token).
+  # Eén herstelsleutel: een PoC. In productie 3 van 5, en een HSM.
+  local uit herstel root
+  uit="$(bao operator init -recovery-shares=1 -recovery-threshold=1 -format=json | tr -d '\n')"
+  herstel="$(echo "$uit" | sed -n 's/.*"recovery_keys_b64": *\[ *"\([^"]*\)".*/\1/p')"
   root="$(echo "$uit" | sed -n 's/.*"root_token": *"\([^"]*\)".*/\1/p')"
-  [ -n "$ontzegel" ] && [ -n "$root" ] || stop "Initialiseren mislukt."
-  bao operator unseal "$ontzegel" >/dev/null
+  [ -n "$herstel" ] && [ -n "$root" ] || stop "Initialiseren mislukt."
+  for _ in $(seq 1 20); do [ "$(kluis_stand)" = ok ] && break; sleep 1; done
+  [ "$(kluis_stand)" = ok ] || stop "De kluis ging na het inrichten niet open: sudo docker compose logs kluis"
   baor() { docker compose exec -T -e BAO_TOKEN="$root" kluis bao "$@"; }
   baor secrets enable transit >/dev/null
   # De sleutel voor de HMAC: niet te exporteren, niet te verwijderen.
@@ -134,15 +143,17 @@ kluis_inrichten() {
   De kluis is ingericht. Bewaar dit nu in je wachtwoordmanager, buiten deze server;
   het wordt nergens bewaard.
 
-    Ontzegelsleutel:    $ontzegel
-        (na elke herstart van dfw of van de kluis: sudo ./bron.sh kluis-ontzegel)
+    Herstelsleutel:     $herstel
+    Sleutel automatisch ontzegelen (staat ook in $HIER/.env):
+                        $(waarde KLUIS_ONTZEGELSLEUTEL)
+        Zonder deze sleutel is de kluis, en dus de reeks pseudoniemen, verloren.
 
   Voor dfc (installeer-platform.sh vraagt erom):
     Token ingestie:     $ingestie
     Token portaal:      $portaal
 
-  Het root-token is ingetrokken. Een nieuw maken kan met de ontzegelsleutel
-  (bao operator generate-root).
+  Na een herstart gaat de kluis vanzelf open. Het root-token is ingetrokken;
+  een nieuw maken kan met de herstelsleutel (bao operator generate-root).
 
 UIT
 }
@@ -229,13 +240,36 @@ case "${1:-help}" in
     ok "Opgeslagen in $HIER/.env" ;;
   zaken-api-geheim) maak_env; waarde ZAKEN_API_GEHEIM ;;
   kluis-inrichten) maak_env; kluis_inrichten ;;
-  kluis-ontzegel)
-    docker compose up -d kluis >/dev/null
-    [ "$(kluis_stand)" = verzegeld ] || { ok "De kluis is niet verzegeld ($(kluis_stand))"; exit 0; }
+  kluis-automatisch|kluis-ontzegel)
+    # Eenmalig: een kluis die met een ontzegelsleutel is ingericht, omzetten naar
+    # automatisch ontzegelen (DF-ADR-033). De sleutels en de pseudoniemen blijven gelijk.
+    maak_env
+    docker compose up -d --force-recreate kluis >/dev/null
+    case "$(kluis_stand)" in
+      ok) ok "De kluis is open en ontzegelt zichzelf al automatisch"; exit 0 ;;
+      nieuw) stop "De kluis is nog niet ingericht: sudo ./bron.sh kluis-inrichten" ;;
+      verzegeld) stop "De kluis is dicht maar hoeft niet omgezet: sudo docker compose logs kluis" ;;
+    esac
+    echo "  Eenmalig: de oude ontzegelsleutel (uit kluis-inrichten), om de kluis om te zetten."
     read -r -s -p "  Ontzegelsleutel: " K; echo
-    bao operator unseal "$K" >/dev/null || stop "Ontzegelen mislukt."
-    ok "De kluis is ontzegeld" ;;
-  kluis-status) echo "  kluis: $(kluis_stand)" ;;
+    bao operator unseal -migrate "$K" >/dev/null || stop "Omzetten mislukt; de kluis is ongewijzigd."
+    for _ in $(seq 1 20); do [ "$(kluis_stand)" = ok ] && break; sleep 1; done
+    [ "$(kluis_stand)" = ok ] || stop "Omgezet, maar de kluis is niet open: sudo docker compose logs kluis"
+    docker compose restart kluis >/dev/null
+    for _ in $(seq 1 30); do [ "$(kluis_stand)" = ok ] && break; sleep 1; done
+    [ "$(kluis_stand)" = ok ] || stop "Na een herstart ging de kluis niet vanzelf open: sudo docker compose logs kluis"
+    ok "Omgezet en getest: de kluis ging na een herstart vanzelf open"
+    cat <<UIT
+
+  Bewaar in je wachtwoordmanager, buiten deze server:
+    Sleutel automatisch ontzegelen: $(waarde KLUIS_ONTZEGELSLEUTEL)
+        (staat ook in $HIER/.env; zonder deze sleutel is de kluis verloren)
+  De oude ontzegelsleutel is vanaf nu de herstelsleutel: die opent de kluis
+  niet meer, maar is nodig voor beheer (een nieuw root-token). Bewaar hem ook.
+
+UIT
+    ;;
+  kluis-status) maak_env; docker compose up -d kluis >/dev/null; echo "  kluis: $(kluis_stand)" ;;
   dlt-wachtwoord) waarde DLT_WACHTWOORD ;;
   sim-wachtwoord) maak_env; waarde SIM_WACHTWOORD ;;
   psql) docker compose exec db psql -U bron bron ;;

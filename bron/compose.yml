@@ -92,8 +92,8 @@ services:
 
   # De kluis: OpenBao met de sleutel voor de HMAC van een BSN (DF-ADR-015). Bewust
   # op dfw, niet naast het lakehouse en de pseudoniemen op dfc. De sleutel verlaat
-  # OpenBao nooit; dfc vraagt alleen om een HMAC. Na elke herstart: ontzegelen
-  # (./bron.sh kluis-ontzegel). Eerste keer: ./bron.sh kluis-inrichten.
+  # OpenBao nooit; dfc vraagt alleen om een HMAC. Na een herstart gaat de kluis
+  # vanzelf open (DF-ADR-033). Eerste keer: ./bron.sh kluis-inrichten.
   kluis:
     image: quay.io/openbao/openbao:2.7.2
     restart: unless-stopped
@@ -101,6 +101,8 @@ services:
     command: ["server"]
     environment:
       BAO_ADDR: http://127.0.0.1:8200
+      # De sleutel voor automatisch ontzegelen (DF-ADR-033); 32 bytes, hex.
+      BAO_ONTZEGELSLEUTEL: ${KLUIS_ONTZEGELSLEUTEL:?}
     volumes:
       - ./openbao/config.hcl:/openbao/config/config.hcl:ro
       - ./openbao/beleid-hmac.hcl:/openbao/beleid/beleid-hmac.hcl:ro

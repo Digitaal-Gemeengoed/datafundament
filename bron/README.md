@@ -93,9 +93,10 @@ Het schema in `sql/02-schema.sql` is gemaakt met `python werkbank/brp.py schema`
 
 Op dfw draait ook OpenBao, met de sleutel waarmee dfc de HMAC van een BSN laat berekenen (DF-ADR-015). De sleutel verlaat OpenBao nooit. dfc heeft alleen tokens die om een HMAC mogen vragen. De koppelingen pseudoniem ↔ HMAC staan op dfc. Zo heeft geen van beide servers alles.
 
-- Eén keer inrichten: `sudo ./bron.sh kluis-inrichten`. Dat toont de ontzegelsleutel en twee tokens (ingestie en portaal), één keer.
-- Na elke herstart: `sudo ./bron.sh kluis-ontzegel`. Tot dan wachten de ingestie en de verwijderverzoeken; het portaal toont "verzegeld".
-- `sudo ./bron.sh kluis-status` zegt of de kluis ingericht en ontzegeld is.
+- Eén keer inrichten: `sudo ./bron.sh kluis-inrichten`. Dat toont de sleutel voor automatisch ontzegelen, de herstelsleutel en twee tokens (ingestie en portaal), één keer.
+- Na een herstart gaat de kluis vanzelf open, met de sleutel `KLUIS_ONTZEGELSLEUTEL` uit `.env` (DF-ADR-033). Die sleutel hoort ook in je wachtwoordmanager: zonder hem is de kluis verloren.
+- Ingericht vóór DF-ADR-033? Dan eenmalig: `sudo ./bron.sh kluis-automatisch`, met de oude ontzegelsleutel. Daarna is die de herstelsleutel.
+- `sudo ./bron.sh kluis-status` zegt of de kluis ingericht en open is.
 - Het auditlog van elke vraag staat in het volume `baologs`, zonder BSN's.
 
 ## Bedienen (op dfw)

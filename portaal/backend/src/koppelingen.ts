@@ -68,7 +68,7 @@ export class Koppelingen {
       try {
         const r = await this.haal(url);
         if (!r.ok) {
-          const uitleg = naam.startsWith("Kluis") ? { 503: "verzegeld: op dfw ontzegelen", 501: "nog niet ingericht" }[r.status] : undefined;
+          const uitleg = naam.startsWith("Kluis") ? { 503: "dicht: op dfw sudo ./bron.sh kluis-status", 501: "nog niet ingericht" }[r.status] : undefined;
           return { naam, stand: "fout" as const, toelichting: uitleg ?? `HTTP ${r.status}`, ms: Date.now() - begin };
         }
         return { naam, stand: "ok" as const, toelichting: await uitleg(r), ms: Date.now() - begin };
@@ -158,7 +158,7 @@ export class Koppelingen {
     } catch {
       throw new AppFout(502, "kluis-onbereikbaar", "De kluis antwoordt niet.");
     }
-    if (r.status === 503) throw new AppFout(503, "kluis-verzegeld", "De kluis is verzegeld; vraag de beheerder om te ontzegelen.");
+    if (r.status === 503) throw new AppFout(503, "kluis-verzegeld", "De kluis is dicht; vraag de beheerder om op dfw te kijken (kluis-status).");
     if (!r.ok) throw new AppFout(502, "kluis-fout", "De kluis gaf een fout.");
     const j = (await r.json()) as { data?: { hmac?: string } };
     const waarde = j.data?.hmac?.split(":")[2];
