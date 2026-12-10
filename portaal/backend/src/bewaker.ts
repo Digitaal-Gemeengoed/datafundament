@@ -4,7 +4,8 @@
  * Elke minuut kijkt het portaal naar wat het al weet voor het platformscherm:
  * de onderdelen, de runs in Dagster en de versheid van de lagen. Wat misgaat,
  * wordt een melding. Bij het begin en bij het einde gaat er één mail naar wie het
- * recht platform.meldingen heeft (of superadmin is); alles in één mail per ronde.
+ * recht platform.meldingen heeft (of superadmin is) én bij het account de mails
+ * aan heeft staan (DF-ADR-034); alles in één mail per ronde.
  *
  *   run:<id>        een run is mislukt (alleen runs die na het starten van het portaal eindigden)
  *   vast:<id>       een run draait veel langer dan normaal (een spookrun, of iets hangt)
@@ -108,14 +109,14 @@ export class Bewaker {
   private async mail(nieuw: Toestand[], opgelost: { onderwerp: string }[]) {
     const aan = (await this.pool.query(
       `SELECT DISTINCT a.email FROM accounts a JOIN lidmaatschappen l ON l.account = a.id JOIN groepen g ON g.id = l.groep
-        WHERE a.status = 'actief' AND (g.superadmin OR 'platform.meldingen' = ANY (g.rechten)) ORDER BY a.email`)).rows.map((r) => r.email as string);
+        WHERE a.status = 'actief' AND a.meldingen_mailen AND (g.superadmin OR 'platform.meldingen' = ANY (g.rechten)) ORDER BY a.email`)).rows.map((r) => r.email as string);
     if (!aan.length) return;
     const delen = [nieuw.length && `${nieuw.length} nieuwe melding${nieuw.length > 1 ? "en" : ""}`, opgelost.length && `${opgelost.length} opgelost`].filter(Boolean);
     const regels = [
       ...nieuw.map((x) => `⚠ ${x.onderwerp}. ${x.toelichting}`),
       ...opgelost.map((o) => `✓ Opgelost: ${o.onderwerp}.`),
       `Het platform: ${this.portaalUrl}/platform`,
-      "Je krijgt deze mail omdat je in het portaal het recht hebt om meldingen te ontvangen.",
+      "Je krijgt deze mail omdat een beheerder dit bij je account in het portaal heeft aangezet (Accounts, kolom Alertmails).",
     ];
     await this.mailer.verstuur(bericht(aan, `Datafundament: ${delen.join(", ")}`, regels));
     await this.pool.query("UPDATE meldingen SET gemaild = gemaild + 1 WHERE sleutel = ANY ($1)", [[...nieuw.map((x) => x.sleutel)]]);

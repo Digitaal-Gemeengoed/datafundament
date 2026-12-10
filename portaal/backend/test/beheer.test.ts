@@ -215,3 +215,31 @@ test("dashboard: wat je ziet hangt af van je rechten", async () => {
   assert.ok(dl.accounts && !dl.audit);
   assert.ok(ds.accounts && ds.audit && typeof ds.actieveSessies === "number");
 });
+
+test("alertmails per account: alleen met het recht op meldingen, door wie het account mag beheren (DF-ADR-034)", async () => {
+  const s = await sessie(id.super);
+  const m = await sessie(id.manager);
+  // De manager heeft het recht platform.meldingen niet: aanzetten kan niet.
+  const geen = await vraag(s, "PUT", `/api/accounts/${id.manager}/alertmails`, { aan: true });
+  assert.equal(geen.statusCode, 409);
+  assert.equal(geen.json().fout, "geen-recht");
+  // Een superadmin wel; maar die kan alleen een andere superadmin beheren als het niveau het toelaat.
+  const ander = (await pool.query("INSERT INTO accounts (email, naam) VALUES ('meld@test.nl', 'Meld') RETURNING id")).rows[0].id;
+  const g = (await pool.query("INSERT INTO groepen (naam, rechten, niveau) VALUES ('Meldingen', '{platform.meldingen}', 1) RETURNING id")).rows[0].id;
+  await pool.query("INSERT INTO lidmaatschappen VALUES ($1, $2)", [ander, g]);
+  const ok = await vraag(s, "PUT", `/api/accounts/${ander}/alertmails`, { aan: true });
+  assert.equal(ok.statusCode, 200, ok.body);
+  const rij = (await vraag(s, "GET", "/api/accounts")).json().find((a: { id: string }) => a.id === ander);
+  assert.equal(rij.meldingen_mailen, true);
+  assert.equal(rij.kan_meldingen, true);
+  assert.equal((await pool.query("SELECT count(*)::int AS n FROM audit WHERE actie = 'account.alertmails' AND doel = $1", [ander])).rows[0].n, 1);
+  // Zonder accounts.manage: geweigerd.
+  const l = await sessie(id.lezer);
+  assert.equal((await vraag(l, "PUT", `/api/accounts/${ander}/alertmails`, { aan: false })).statusCode, 403);
+  // Je eigen account mag je zelf aanmelden (de regels laten je eigen account anders niet toe).
+  const zelf = await sessie(ander);
+  assert.equal((await vraag(zelf, "PUT", `/api/accounts/${ander}/alertmails`, { aan: true })).statusCode, 200);
+  // Uitzetten mag altijd, ook zonder het recht.
+  assert.equal((await vraag(m, "PUT", `/api/accounts/${ander}/alertmails`, { aan: false })).statusCode, 200);
+  assert.equal((await pool.query("SELECT meldingen_mailen FROM accounts WHERE id = $1", [ander])).rows[0].meldingen_mailen, false);
+});

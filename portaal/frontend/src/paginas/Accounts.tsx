@@ -8,7 +8,7 @@ import { t, tijd } from "../i18n";
 import { ga, L } from "../App";
 import { Avatar, foutTekst, MeldingVak, RedenVeld, relatief, useLaden, type Melding } from "./gedeeld";
 
-interface AccountRij { id: string; email: string; naam: string; status: string; hoofdaccount: boolean; niveau: number; groepen: string[]; laatst_actief: string | null; gepland: number; beheerbaar: boolean; aangemaakt: string }
+interface AccountRij { id: string; email: string; naam: string; status: string; hoofdaccount: boolean; niveau: number; groepen: string[]; laatst_actief: string | null; gepland: number; beheerbaar: boolean; aangemaakt: string; meldingen_mailen: boolean; kan_meldingen: boolean }
 interface GroepRij { id: string; naam: string; niveau: number; toewijsbaar: boolean }
 
 const STATUSKLEUR: Record<string, "safe" | "warning" | "danger"> = { actief: "safe", geblokkeerd: "danger", gedeactiveerd: "warning" };
@@ -26,8 +26,20 @@ export function Accounts({ ik }: { ik: Ik }) {
   const [groep, zetGroep] = useState(q.get("groep") ?? "");
   const nooit = q.get("nooit") === "1";
   const melding = q.get("nieuw") ? { soort: "ok" as const, tekst: t("accountAangemaakt") } : null;
+  const beheert = ik.rechten.includes("accounts.manage");
+  const [alertFout, zetAlertFout] = useState<string | null>(null);
+  const zetAlert = async (a: AccountRij, aan: boolean) => {
+    zetAlertFout(null);
+    try {
+      await api("PUT", `/api/accounts/${a.id}/alertmails`, { aan });
+      lijst.herlaad();
+    } catch (x) {
+      zetAlertFout(foutTekst(x));
+    }
+  };
 
   const rijen = lijst.data ?? [];
+  const ontvangers = rijen.filter((a) => a.meldingen_mailen && a.kan_meldingen && a.status === "actief").length;
   const groepen = useMemo(() => [...new Set(rijen.flatMap((a) => a.groepen))].sort(), [rijen]);
   const tel = (s: string) => rijen.filter((a) => !a.hoofdaccount && (s === "dicht" ? a.status !== "actief" : a.status === s)).length;
   const zichtbaar = rijen.filter((a) => {
@@ -52,7 +64,10 @@ export function Accounts({ ik }: { ik: Ik }) {
         <Heading1>{t("accounts")}</Heading1>
         {ik.rechten.includes("accounts.manage") && <PrimaryActionButton onClick={() => ga("/accounts/nieuw")}>+ {t("accountNieuw")}</PrimaryActionButton>}
       </div>
-      <MeldingVak m={melding ?? (lijst.fout ? { soort: "fout", tekst: lijst.fout } : null)} />
+      <MeldingVak m={melding ?? (lijst.fout ? { soort: "fout", tekst: lijst.fout } : alertFout ? { soort: "fout", tekst: alertFout } : null)} />
+      {lijst.data && (ontvangers === 0
+        ? <MeldingVak m={{ soort: "waarschuwing", tekst: t("alertmailsNiemand") }} />
+        : <Paragraph className="ab-klein">{ontvangers} {t("alertmailsAantal")}. {t("alertmailsUitleg")}</Paragraph>)}
       <div className="ab-werkbalk">
         <div className="ab-zoek">
           <label className="ab-verborgen" htmlFor="a-zoek">{t("zoeken")}</label>
@@ -83,6 +98,7 @@ export function Accounts({ ik }: { ik: Ik }) {
               <TableHeaderCell>{t("niveau")}</TableHeaderCell>
               <TableHeaderCell>{t("groepen")}</TableHeaderCell>
               <TableHeaderCell>{t("laatstActief")}</TableHeaderCell>
+              <TableHeaderCell>{t("alertmails")}</TableHeaderCell>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -101,6 +117,18 @@ export function Accounts({ ik }: { ik: Ik }) {
                 <TableCell>{a.niveau || "—"}</TableCell>
                 <TableCell>{a.groepen.length ? <span className="ab-rechten">{a.groepen.map((g) => <span key={g} className="ab-recht">{g}</span>)}</span> : "—"}</TableCell>
                 <TableCell><span title={tijd(a.laatst_actief)}>{relatief(a.laatst_actief)}</span></TableCell>
+                <TableCell>
+                  {!a.hoofdaccount && (
+                    <span title={a.kan_meldingen ? undefined : t("alertmailsGeenRecht")}>
+                      <Checkbox
+                        aria-label={`${t("alertmailsVoor")} ${a.naam}`}
+                        checked={a.meldingen_mailen && a.kan_meldingen}
+                        disabled={!a.kan_meldingen || (a.id !== ik.id && !(beheert && a.beheerbaar))}
+                        onChange={(e) => zetAlert(a, e.target.checked)}
+                      />
+                    </span>
+                  )}
+                </TableCell>
               </TableRow>
             ))}
           </TableBody>
